@@ -92,6 +92,18 @@ export async function getAllCachedTimetables(): Promise<OfflineTimetableEntry[]>
   });
 }
 
+export async function clearCachedTimetables(): Promise<void> {
+  const db = await openDatabase();
+  const tx = db.transaction('timetable', 'readwrite');
+  const store = tx.objectStore('timetable');
+  store.clear();
+
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 export async function setMosqueConfig(key: string, value: unknown): Promise<void> {
   const db = await openDatabase();
   const tx = db.transaction('config', 'readwrite');

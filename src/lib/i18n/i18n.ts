@@ -10,10 +10,10 @@ export interface LanguageOption {
 }
 
 export const LANGUAGES: LanguageOption[] = [
-  { code: 'EN', label: 'English', flag: 'En' },
-  { code: 'AR', label: 'العربية', flag: 'Ar' },
-  { code: 'TA', label: 'தமிழ்', flag: 'Ta' },
-  { code: 'SI', label: 'සිංහල', flag: 'Si' },
+  { code: 'en', label: 'English', flag: '🇬🇧' },
+  { code: 'ar', label: 'العربية', flag: '🇸🇦' },
+  { code: 'ta', label: 'தமிழ்', flag: '🇱🇰' },
+  { code: 'si', label: 'සිංහල', flag: '🇱🇰' },
 ];
 
 export const DAYS_OF_WEEK: Record<CanonicalLanguageCode, string[]> = {

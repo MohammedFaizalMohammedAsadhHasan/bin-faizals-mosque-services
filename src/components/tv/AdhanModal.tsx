@@ -9,15 +9,26 @@ interface AdhanModalProps {
   isOpen: boolean;
   onClose: () => void;
   audioSettings?: AzanAudioSettings;
+  skipAutoPlay?: boolean;
 }
 
-export const AdhanModal: React.FC<AdhanModalProps> = ({ prayerName, isOpen, onClose, audioSettings }) => {
+export const AdhanModal: React.FC<AdhanModalProps> = ({
+  prayerName,
+  isOpen,
+  onClose,
+  audioSettings,
+  skipAutoPlay = false,
+}) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
-      stopAzanAudio();
       setIsPlaying(false);
+      return;
+    }
+
+    if (skipAutoPlay) {
+      setIsPlaying(Boolean(audioSettings?.enabled));
       return;
     }
 
@@ -39,7 +50,7 @@ export const AdhanModal: React.FC<AdhanModalProps> = ({ prayerName, isOpen, onCl
       stopAzanAudio();
       setIsPlaying(false);
     };
-  }, [isOpen, prayerName, audioSettings]);
+  }, [isOpen, prayerName, audioSettings, skipAutoPlay]);
 
   if (!isOpen) return null;
 

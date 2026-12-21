@@ -1,133 +1,220 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { QiblaCompass } from '@/components/pwa/QiblaCompass';
-import { SplashScreen } from '@/components/ui/SplashScreen';
 import { AmbientBubbles } from '@/components/ui/AmbientBubbles';
-import { resolvePrayerTimesAsync, resolvePrayerState, formatTo12Hour, PrayerTimes, PrayerState } from '@/lib/prayer/prayerEngine';
+import { SpecialPrayerBanner } from '@/components/tv/SpecialPrayerBanner';
+import {
+  resolvePrayerTimesAsync,
+  resolvePrayerState,
+  formatTo12Hour,
+  getSafeClockParts,
+  getIqamahInfo,
+  PrayerTimes,
+  PrayerState,
+  IqamahPrayerKey,
+} from '@/lib/prayer/prayerEngine';
 import { getFormattedHijriDate } from '@/lib/prayer/hijriEngine';
-import { getTVSettings, saveTVSettings, SRI_LANKA_ZONES } from '@/lib/settings/settingsManager';
-import { LanguageCode, getTranslation, formatLocalizedDate, formatWithNumeralSystem, LANGUAGES } from '@/lib/i18n/i18n';
+import {
+  getTVSettings,
+  saveTVSettings,
+  subscribeToSettingsChange,
+  DEFAULT_SETTINGS,
+  TVSettings,
+  SRI_LANKA_ZONES,
+} from '@/lib/settings/settingsManager';
+import {
+  LanguageCode,
+  getTranslation,
+  formatLocalizedDate,
+  formatWithNumeralSystem,
+  LANGUAGES,
+} from '@/lib/i18n/i18n';
 
 export default function PublicHomePage() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [mounted, setMounted] = useState(false);
+  const [settings, setSettings] = useState<TVSettings>(DEFAULT_SETTINGS);
+  const [now, setNow] = useState<Date | null>(null);
   const [times, setTimes] = useState<PrayerTimes | null>(null);
   const [prayerState, setPrayerState] = useState<PrayerState | null>(null);
   const [hijriDateStr, setHijriDateStr] = useState('');
-  const [mounted, setMounted] = useState(false);
-  const [currentLang, setCurrentLang] = useState<LanguageCode>('en');
-  const [time24Format, setTime24Format] = useState(false);
-  const [zoneLabel, setZoneLabel] = useState('Zone 01');
-  const [arabicNumerals, setArabicNumerals] = useState(false);
-  const [numeralSystem, setNumeralSystem] = useState<'western' | 'eastern_arabic' | 'roman'>('western');
 
+  // Initialize settings & live sync
   useEffect(() => {
     setMounted(true);
-    const settings = getTVSettings();
-    if (settings.language) {
-      setCurrentLang(settings.language);
-    }
-    setTime24Format(settings.time24Format ?? false);
-    setArabicNumerals(settings.arabicNumerals ?? false);
-    setNumeralSystem(settings.numeralSystem || (settings.arabicNumerals ? 'eastern_arabic' : 'western'));
-    const z = SRI_LANKA_ZONES.find((item) => item.id === settings.selectedZoneId);
-    if (z) setZoneLabel(z.name);
+    setSettings(getTVSettings());
+    setNow(new Date());
+
+    const unsubscribe = subscribeToSettingsChange(() => {
+      setSettings(getTVSettings());
+    });
+    return () => unsubscribe();
   }, []);
 
+  const currentLang = (String(settings.language || 'en').toLowerCase() as LanguageCode);
+  const numeralSystem = settings.numeralSystem || (settings.arabicNumerals ? 'eastern_arabic' : 'western');
+  const isArabic = currentLang === 'ar';
+  const useEasternDigits = numeralSystem === 'eastern_arabic';
+  const activeZone = SRI_LANKA_ZONES.find((z) => z.id === settings.selectedZoneId) || SRI_LANKA_ZONES[0];
+
+  // Smooth real-time clock + prayer state updater
   useEffect(() => {
-    const initSchedule = async () => {
-      const now = new Date();
-      const todayTimes = await resolvePrayerTimesAsync(now);
-      setTimes(todayTimes);
-      setPrayerState(resolvePrayerState(todayTimes, now));
-      setHijriDateStr(getFormattedHijriDate(now, 0, currentLang, arabicNumerals));
+    if (!mounted) return;
+    let cancelled = false;
+    let cachedTimes: PrayerTimes | null = null;
+    let cachedDateKey = '';
+
+    const tick = async () => {
+      const current = new Date();
+      const dateKey = `${current.getFullYear()}-${current.getMonth()}-${current.getDate()}`;
+      if (!cachedTimes || cachedDateKey !== dateKey) {
+        const resolved = await resolvePrayerTimesAsync(current, settings);
+        if (cancelled) return;
+        cachedTimes = resolved;
+        cachedDateKey = dateKey;
+      }
+
+      setNow(current);
+      setTimes(cachedTimes);
+      setPrayerState(resolvePrayerState(cachedTimes, current, settings));
+      setHijriDateStr(
+        getFormattedHijriDate(current, settings.hijriDayOffset ?? 0, currentLang, useEasternDigits)
+      );
     };
 
-    initSchedule();
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [mounted, settings, currentLang, useEasternDigits]);
 
-    const timer = setInterval(async () => {
-      const current = new Date();
-      const activeTimes = await resolvePrayerTimesAsync(current);
-      setTimes(activeTimes);
-      setPrayerState(resolvePrayerState(activeTimes, current));
-      setHijriDateStr(getFormattedHijriDate(current, 0, currentLang, arabicNumerals));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [currentLang, arabicNumerals]);
-
-  const handleLanguageSelect = (lang: LanguageCode) => {
-    setCurrentLang(lang);
-    const s = getTVSettings();
-    s.language = lang;
-    saveTVSettings(s);
+  const updateSettings = (patch: Partial<TVSettings>) => {
+    setSettings((prev) => {
+      const updated = { ...prev, ...patch };
+      saveTVSettings(updated);
+      return updated;
+    });
   };
 
+  const formatDigits = (val: string | number) =>
+    formatWithNumeralSystem(val, numeralSystem, isArabic, useEasternDigits);
+
   const formatSeconds = (sec: number) => {
-    if (!Number.isFinite(sec) || sec < 0) {
-      return formatWithNumeralSystem('00:00:00', numeralSystem, currentLang === 'ar', arabicNumerals);
-    }
-    const safeSec = Math.floor(sec);
+    const safeSec = Number.isFinite(sec) && sec > 0 ? Math.floor(sec) : 0;
     const hrs = Math.floor(safeSec / 3600);
     const mins = Math.floor((safeSec % 3600) / 60);
     const secs = safeSec % 60;
-    const raw = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    return formatWithNumeralSystem(raw, numeralSystem, currentLang === 'ar', arabicNumerals);
+    return formatDigits(
+      `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+    );
   };
 
   const formatPrayerTime = (timeStr?: string) => {
-    if (!timeStr) return '-';
-    const formatted = time24Format ? timeStr : formatTo12Hour(timeStr);
-    return formatWithNumeralSystem(formatted, numeralSystem, currentLang === 'ar', arabicNumerals);
+    if (!timeStr) return '--:--';
+    const base = settings.time24Format ? timeStr : formatTo12Hour(timeStr);
+    return formatDigits(base);
   };
 
-  const getPrayerName = (prayerKey: string) => {
-    return getTranslation(currentLang, prayerKey);
-  };
+  const clock = getSafeClockParts(mounted ? now : null, settings.time24Format);
+
+  const prayerItems: { key: keyof PrayerTimes; name: string; azan24: string; iqamahKey?: IqamahPrayerKey }[] = times
+    ? [
+        { key: 'fajr', name: getTranslation(currentLang, 'fajr'), azan24: times.fajr, iqamahKey: 'fajr' },
+        ...(settings.showSunrise !== false
+          ? [{ key: 'sunrise' as const, name: getTranslation(currentLang, 'sunrise'), azan24: times.sunrise }]
+          : []),
+        { key: 'dhuhr', name: getTranslation(currentLang, 'dhuhr'), azan24: times.dhuhr, iqamahKey: 'dhuhr' },
+        { key: 'asr', name: getTranslation(currentLang, 'asr'), azan24: times.asr, iqamahKey: 'asr' },
+        { key: 'maghrib', name: getTranslation(currentLang, 'maghrib'), azan24: times.maghrib, iqamahKey: 'maghrib' },
+        { key: 'isha', name: getTranslation(currentLang, 'isha'), azan24: times.isha, iqamahKey: 'isha' },
+      ]
+    : [];
+
+  const slides = settings.islamicContent?.length ? settings.islamicContent : DEFAULT_SETTINGS.islamicContent;
+  const featuredSlide = slides[0];
 
   return (
-    <>
-      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} minDurationMs={1800} />}
+    <div
+      dir={isArabic ? 'rtl' : 'ltr'}
+      className="min-h-screen bg-[#020617] text-slate-100 relative overflow-x-hidden pb-24 sm:pb-12"
+    >
+      <AmbientBubbles />
 
-      <div
-        dir={currentLang === 'ar' ? 'rtl' : 'ltr'}
-        className="min-h-screen bg-[#020617] text-slate-100 relative overflow-x-hidden pb-28 sm:pb-12"
-      >
-        {/* Ambient Bubbles Particle Canvas */}
-        <AmbientBubbles />
-
-        <main className="relative z-10 p-3 xs:p-4 sm:p-6 md:p-8 lg:p-10 max-w-6xl xl:max-w-7xl 3xl:max-w-[1700px] mx-auto">
-          {/* Header Bar */}
-          <header className="glass-panel p-4 xs:p-5 sm:p-6 rounded-3xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 sm:mb-8 border border-blue-500/30 shadow-2xl">
-            <div className="flex items-center gap-3 xs:gap-4 shrink-0">
-              <div className="w-11 h-11 xs:w-12 xs:h-12 rounded-2xl bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600 flex items-center justify-center font-bold text-white text-xl xs:text-2xl shadow-lg shadow-blue-500/40 shrink-0">
+      <main className="relative z-10 p-3 sm:p-5 lg:p-8 max-w-6xl xl:max-w-7xl mx-auto space-y-5 sm:space-y-6">
+        {/* Clean, Easy Top Header */}
+        <header className="glass-panel p-4 sm:p-5 rounded-3xl border border-blue-500/30 shadow-2xl flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            {/* Brand */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600 flex items-center justify-center text-2xl shadow-lg shadow-blue-500/30 shrink-0">
                 🕌
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl xs:text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-sky-300 to-blue-200 tracking-wide uppercase drop-shadow truncate">
-                  BIN FAIZAL&apos;S
+                <h1 className="text-lg sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-100 via-sky-300 to-blue-200 tracking-wide uppercase truncate">
+                  {settings.mosqueName}
                 </h1>
-                <p className="text-[11px] xs:text-xs text-sky-400 font-bold uppercase tracking-wider">
-                  {getTranslation(currentLang, 'mosqueServices')} • {zoneLabel}
+                <p className="text-[11px] sm:text-xs text-sky-400 font-bold uppercase tracking-wider truncate">
+                  {settings.brandTitle} • {getTranslation(currentLang, 'mosqueServices')}
                 </p>
               </div>
             </div>
 
-            {/* Language Switcher & Quick Navigation Links */}
-            <div className="flex flex-wrap items-center gap-2 xs:gap-3 w-full md:w-auto justify-between md:justify-end">
-              {/* 4-Language Switcher Pills */}
-              <div className="flex items-center bg-slate-950/90 p-1 rounded-2xl border border-sky-400/30 shadow-inner overflow-x-auto max-w-full">
+            {/* Primary Actions (Clear & Big) */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Link
+                href="/tv"
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white text-xs sm:text-sm font-black shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 min-h-[42px] transition-all"
+              >
+                <span>📺</span>
+                <span>Smart TV</span>
+              </Link>
+              <Link
+                href="/admin"
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-200 text-xs sm:text-sm font-bold border border-blue-500/30 flex items-center justify-center gap-2 min-h-[42px] transition-all"
+              >
+                <span>⚙️</span>
+                <span>Admin Setup</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Easy Quick Controls Bar: Zone Picker + Language + 12h/24h */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <label htmlFor="home-zone-select" className="text-[11px] font-bold uppercase text-slate-400 shrink-0">
+                📍 Zone:
+              </label>
+              <select
+                id="home-zone-select"
+                value={settings.selectedZoneId || 'ZONE4'}
+                onChange={(e) => updateSettings({ selectedZoneId: e.target.value })}
+                className="flex-1 md:max-w-sm px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-sky-300 text-xs font-bold focus:border-sky-400 focus:outline-none cursor-pointer"
+              >
+                {SRI_LANKA_ZONES.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 justify-between md:justify-end">
+              {/* Language Pills */}
+              <div className="flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800">
                 {LANGUAGES.map((item) => {
-                  const isSelected = String(currentLang).toLowerCase() === String(item.code).toLowerCase();
+                  const active = currentLang === item.code.toLowerCase();
                   return (
                     <button
                       key={item.code}
-                      onClick={() => handleLanguageSelect(item.code)}
-                      className={`px-2.5 xs:px-3 py-1.5 rounded-xl text-xs font-black tracking-wide transition-all whitespace-nowrap min-h-[38px] flex items-center ${
-                        isSelected
-                          ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-500/30 scale-105'
-                          : 'text-slate-400 hover:text-sky-300'
+                      type="button"
+                      onClick={() => updateSettings({ language: item.code.toLowerCase() as LanguageCode })}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        active
+                          ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow'
+                          : 'text-slate-400 hover:text-white'
                       }`}
                     >
                       {item.label}
@@ -136,220 +223,243 @@ export default function PublicHomePage() {
                 })}
               </div>
 
-              {/* Arabic Dual Options (Appears when Arabic language is selected) */}
-              {currentLang === 'ar' && (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => {
-                      setArabicNumerals(false);
-                      setNumeralSystem('western');
-                      const s = getTVSettings();
-                      s.arabicNumerals = false;
-                      s.numeralSystem = 'western';
-                      saveTVSettings(s);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-black tracking-wider transition-all shadow-md min-h-[38px] flex items-center ${
-                      !arabicNumerals && numeralSystem !== 'eastern_arabic'
-                        ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white border border-sky-400'
-                        : 'bg-slate-900 border border-slate-700 text-slate-400 hover:text-white'
-                    }`}
-                    title="الخيار ١: نصوص عربية + أرقام عادية (0-9)"
-                  >
-                    عربي (0-9)
-                  </button>
-                  <button
-                    onClick={() => {
-                      setArabicNumerals(true);
-                      setNumeralSystem('eastern_arabic');
-                      const s = getTVSettings();
-                      s.arabicNumerals = true;
-                      s.numeralSystem = 'eastern_arabic';
-                      saveTVSettings(s);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-black tracking-wider transition-all shadow-md min-h-[38px] flex items-center ${
-                      arabicNumerals || numeralSystem === 'eastern_arabic'
-                        ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white border border-emerald-400'
-                        : 'bg-slate-900 border border-slate-700 text-emerald-300 hover:text-white'
-                    }`}
-                    title="الخيار ٢: عربي كامل (٠-٩)"
-                  >
-                    عربي كامل (٠-٩)
-                  </button>
-                </div>
-              )}
+              {/* 12h / 24h Toggle */}
+              <button
+                type="button"
+                onClick={() => updateSettings({ time24Format: !settings.time24Format })}
+                className="px-3 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-sky-300 transition-all"
+                title="Switch between 12-hour (AM/PM) and 24-hour clock"
+              >
+                {settings.time24Format ? '24H' : '12H AM/PM'}
+              </button>
+            </div>
+          </div>
+        </header>
 
-              {/* Top Quick Links for Tablet & Desktop */}
-              <div className="flex gap-2">
-                <Link
-                  href="/tv"
-                  className="px-3 xs:px-4 py-2 xs:py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white text-xs font-bold border border-sky-400/30 transition-all shadow-lg shadow-blue-600/30 flex items-center gap-1.5 xs:gap-2 min-h-[38px]"
-                >
-                  <span>📺</span> <span className="hidden xs:inline">{getTranslation(currentLang, 'launchTV')}</span><span className="xs:hidden">TV</span>
-                </Link>
-                <Link
-                  href="/admin"
-                  className="px-3 xs:px-4 py-2 xs:py-2.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 text-sky-300 text-xs font-bold border border-blue-500/40 transition-all shadow-lg flex items-center gap-1.5 xs:gap-2 min-h-[38px]"
-                >
-                  <span>🛠</span> <span className="hidden xs:inline">{getTranslation(currentLang, 'adminPortal')}</span><span className="xs:hidden">Admin</span>
-                </Link>
+        {/* Special Prayer Banner (Jumu'ah / Taraweeh / Eid) */}
+        <SpecialPrayerBanner specialPrayers={settings.specialPrayers} />
+
+        {/* Hero Row: Live Clock + Next Prayer Countdown + Qibla */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+          <div className="lg:col-span-7 glass-card-hero p-5 sm:p-7 rounded-3xl border border-sky-400/40 shadow-2xl flex flex-col justify-between gap-5">
+            {/* Live Current Clock */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300/90 block mb-1">
+                  Current Time
+                </span>
+                <div className="text-3xl sm:text-4xl font-black font-mono text-white tabular-nums tracking-tight flex items-baseline">
+                  <span>{formatDigits(clock.hh)}</span>
+                  <span className="colon-main mx-0.5 text-sky-300">:</span>
+                  <span>{formatDigits(clock.mm)}</span>
+                  <span className="colon-sec text-[0.55em] text-sky-300/80 ml-1">:</span>
+                  <span className="text-[0.55em] text-sky-200">{formatDigits(clock.ss)}</span>
+                  {clock.ampm && (
+                    <span className="text-[0.42em] ml-2 font-sans font-black text-sky-300 uppercase">
+                      {clock.ampm}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="text-left sm:text-right">
+                <div className="text-xs sm:text-sm font-bold text-slate-100">
+                  {mounted && now
+                    ? formatLocalizedDate(now, currentLang, numeralSystem)
+                    : '---'}
+                </div>
+                <div className="text-xs sm:text-sm font-arabic font-bold text-sky-300 mt-0.5">
+                  {hijriDateStr || '---'}
+                </div>
               </div>
             </div>
-          </header>
 
-          {/* Hero Section */}
-          {prayerState && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch mb-6 sm:mb-8">
-              {/* Prayer Countdown Glass Card */}
-              <div className="glass-card-hero p-5 xs:p-6 sm:p-8 rounded-3xl border border-sky-400/40 shadow-2xl flex flex-col justify-between">
-                <div>
-                  <span className="text-[11px] xs:text-xs font-black text-sky-200 tracking-widest uppercase bg-blue-950/90 px-3 xs:px-4 py-1.5 rounded-full border border-sky-400/40 inline-block mb-3 sm:mb-4">
-                    {getTranslation(currentLang, 'next').toUpperCase()}: {getPrayerName(prayerState.nextPrayer).toUpperCase()}
+            {/* Next Prayer Countdown */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-black text-sky-200 tracking-widest uppercase bg-blue-950/90 px-3 py-1 rounded-full border border-sky-400/40">
+                  {getTranslation(currentLang, 'next')}:{' '}
+                  {prayerState ? getTranslation(currentLang, prayerState.nextPrayer) : '---'}
+                </span>
+                {times && prayerState && (
+                  <span className="text-xs sm:text-sm font-mono font-bold text-sky-300">
+                    {formatPrayerTime(times[prayerState.nextPrayer])}
                   </span>
-
-                  <div className="text-4xl xs:text-5xl sm:text-6xl lg:text-7xl font-black text-sky-300 font-mono my-2 tracking-tight drop-shadow-2xl">
-                    {formatSeconds(prayerState.timeRemainingSeconds)}
-                  </div>
-                  <p className="text-sky-100 text-xs xs:text-sm font-medium">
-                    {getTranslation(currentLang, 'iqamahNotice')}
-                  </p>
-                </div>
-
-                <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-white/10 flex flex-col xs:flex-row justify-between gap-2.5 text-xs font-semibold">
-                  <div>
-                    <span className="text-sky-300/80 block uppercase text-[10px] xs:text-xs">
-                      {currentLang === 'ar' ? 'التاريخ الميلادي' : currentLang === 'ta' ? 'கிரிகோரியன் திகதி' : currentLang === 'si' ? 'ග්‍රෙගෝරියානු දින දර්ශනය' : 'Gregorian Date'}
-                    </span>
-                    <span className="font-bold text-white text-xs xs:text-sm">
-                      {mounted ? formatLocalizedDate(new Date(), currentLang, currentLang === 'ar' && arabicNumerals) : '---'}
-                    </span>
-                  </div>
-                  <div className="xs:text-right">
-                    <span className="text-sky-300/80 block uppercase text-[10px] xs:text-xs">
-                      {currentLang === 'ar' ? 'التاريخ الهجري' : currentLang === 'ta' ? 'ஹிஜ்ரி திகதி' : currentLang === 'si' ? 'හිජ්රි දින දර්ශනය' : 'Hijri Date'}
-                    </span>
-                    <span className="font-bold text-sky-300 font-arabic text-xs xs:text-sm">{hijriDateStr || '---'}</span>
-                  </div>
-                </div>
+                )}
               </div>
 
-              {/* Qibla Compass Card */}
-              <QiblaCompass />
+              <div className="text-5xl sm:text-6xl font-black text-sky-300 font-mono tracking-tight tabular-nums leading-none my-2 drop-shadow-xl">
+                {prayerState ? formatSeconds(prayerState.timeRemainingSeconds) : '00:00:00'}
+              </div>
+
+              {/* Accurate Progress Bar */}
+              <div className="w-full bg-slate-950/80 rounded-full h-2.5 mt-3 overflow-hidden border border-white/10 p-0.5">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-300 transition-all duration-1000"
+                  style={{ width: `${prayerState ? Math.max(3, prayerState.progressPercent) : 3}%` }}
+                />
+              </div>
+
+              <p className="text-xs text-sky-100/85 mt-2.5">
+                {getTranslation(currentLang, 'iqamahNotice')}
+              </p>
             </div>
-          )}
+          </div>
 
-          {/* Today's Timetable List */}
-          {times && prayerState && (
-            <section className="glass-panel p-4 xs:p-6 sm:p-8 rounded-3xl mb-6 sm:mb-8 border border-slate-800 shadow-2xl">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4 sm:mb-6">
-                <div>
-                  <h3 className="text-base xs:text-lg sm:text-xl font-black text-slate-100 uppercase tracking-wide">
-                    {getTranslation(currentLang, 'todaySchedule')}
-                  </h3>
-                  <p className="text-xs text-slate-400 font-semibold">
-                    {time24Format ? '24-Hour Format' : '12-Hour Format'} • {zoneLabel}
-                  </p>
-                </div>
-                <a
-                  href="/sample-annual-timetable.csv"
-                  download
-                  className="px-3.5 py-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase transition-colors"
+          {/* Real Interactive Qibla Compass */}
+          <div className="lg:col-span-5 flex">
+            <QiblaCompass
+              defaultLat={settings.weather.latitude}
+              defaultLng={settings.weather.longitude}
+              defaultCity={settings.weather.city || activeZone.name}
+            />
+          </div>
+        </div>
+
+        {/* Today's Full Timetable (Real Calculated Azan + Iqamah Times) */}
+        <section className="glass-panel p-4 sm:p-6 rounded-3xl border border-slate-800 shadow-2xl">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-white uppercase tracking-wide">
+                {getTranslation(currentLang, 'todaySchedule')}
+              </h2>
+              <p className="text-xs text-slate-400 font-medium">
+                {activeZone.label} • {settings.time24Format ? '24-Hour Format' : '12-Hour Format'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="/sample-annual-timetable.csv"
+                download
+                className="px-3.5 py-2 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition-colors"
+              >
+                📥 Download CSV
+              </a>
+              <Link
+                href="/admin?tab=prayer"
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition-colors"
+              >
+                ✏️ Edit Times
+              </Link>
+            </div>
+          </div>
+
+          <div className={`grid grid-cols-2 sm:grid-cols-3 ${prayerItems.length > 5 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-3 sm:gap-4`}>
+            {prayerItems.map((item) => {
+              const isNext = prayerState?.nextPrayer === item.key;
+              const isCurrent = prayerState?.currentPrayer === item.key && item.key !== 'sunrise';
+              const iq = item.iqamahKey ? getIqamahInfo(item.iqamahKey, item.azan24, settings) : null;
+
+              return (
+                <div
+                  key={item.key}
+                  className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${
+                    isNext
+                      ? 'glass-card-active pulse-royal border-sky-400'
+                      : isCurrent
+                        ? 'glass-card-emerald border-emerald-500/50'
+                        : 'glass-card-inactive border-white/10'
+                  }`}
                 >
-                  📥 CSV Timetable
-                </a>
-              </div>
-
-              {/* Responsive 1 / 2 / 3 / 6 Column Prayer Cards Grid */}
-              <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 xs:gap-4 sm:gap-5">
-                {[
-                  { key: 'fajr', name: getTranslation(currentLang, 'fajr'), azan: times.fajr, iqamah: '+20 mins' },
-                  { key: 'sunrise', name: getTranslation(currentLang, 'sunrise'), azan: times.sunrise, iqamah: '-' },
-                  { key: 'dhuhr', name: getTranslation(currentLang, 'dhuhr'), azan: times.dhuhr, iqamah: '+15 mins' },
-                  { key: 'asr', name: getTranslation(currentLang, 'asr'), azan: times.asr, iqamah: '+15 mins' },
-                  { key: 'maghrib', name: getTranslation(currentLang, 'maghrib'), azan: times.maghrib, iqamah: '+10 mins' },
-                  { key: 'isha', name: getTranslation(currentLang, 'isha'), azan: times.isha, iqamah: '+15 mins' },
-                ].map((item) => {
-                  const isActive = prayerState.nextPrayer.toLowerCase() === item.key.toLowerCase();
-                  return (
-                    <div
-                      key={item.key}
-                      className={`p-4 xs:p-5 sm:p-6 rounded-2xl border transition-all shadow-xl flex flex-col justify-between ${
-                        isActive
-                          ? 'glass-card-active pulse-royal border-sky-400 ring-2 ring-sky-400/30'
-                          : 'glass-card-inactive border-white/10'
-                      }`}
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className={`text-sm sm:text-base font-black uppercase truncate ${
+                        isArabic ? 'font-arabic' : ''
+                      } ${isNext ? 'text-sky-200' : 'text-white'}`}
                     >
-                      <div className="flex justify-between items-center gap-1">
-                        <span className={`text-sm xs:text-base sm:text-lg font-black uppercase tracking-wider truncate ${
-                          currentLang === 'ar' ? 'font-arabic' : ''
-                        } ${isActive ? 'text-sky-300' : 'text-slate-100'}`}>
-                          {item.name}
-                        </span>
-                        {isActive && (
-                          <span className="px-2 py-0.5 text-white text-[9px] xs:text-[10px] font-black tracking-wider rounded-full uppercase bg-blue-600 shadow-md shrink-0">
-                            {getTranslation(currentLang, 'next')}
-                          </span>
-                        )}
-                      </div>
+                      {item.name}
+                    </span>
+                    {isNext && (
+                      <span className="px-2 py-0.5 text-[9px] font-black uppercase rounded-full bg-blue-600 text-white shrink-0">
+                        {getTranslation(currentLang, 'next')}
+                      </span>
+                    )}
+                    {!isNext && isCurrent && (
+                      <span className="px-2 py-0.5 text-[9px] font-black uppercase rounded-full bg-emerald-600 text-white shrink-0">
+                        {getTranslation(currentLang, 'now')}
+                      </span>
+                    )}
+                  </div>
 
-                      <div className={`text-2xl xs:text-3xl sm:text-3xl lg:text-4xl font-black font-mono my-2 sm:my-3 ${isActive ? 'text-sky-300 drop-shadow-xl' : 'text-white'}`}>
-                        {formatPrayerTime(item.azan)}
-                      </div>
-
-                      {item.key === 'sunrise' ? (
-                        <div className="text-[11px] xs:text-xs text-amber-300 font-bold border-t border-white/10 pt-2 text-center font-mono">
-                          🌅 Duha / Ishraq
-                        </div>
-                      ) : (
-                        <div className="text-[11px] xs:text-xs text-slate-300 font-bold border-t border-white/10 pt-2 flex justify-between items-center">
-                          <span className="uppercase text-slate-400 text-[10px] font-black">{getTranslation(currentLang, 'iqamah')}</span>
-                          <span className="font-mono text-sky-400 font-bold">{item.iqamah}</span>
-                        </div>
-                      )}
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                      {item.key === 'sunrise' ? 'Time' : getTranslation(currentLang, 'azan')}
+                    </span>
+                    <div className={`text-xl sm:text-2xl font-black font-mono whitespace-nowrap ${isNext ? 'text-sky-200' : 'text-white'}`}>
+                      {formatPrayerTime(item.azan24)}
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                  </div>
 
-          {/* Announcements & Hadith */}
-          <section className="glass-panel p-4 xs:p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-2xl">
-            <h3 className="text-base xs:text-lg font-black text-sky-300 uppercase tracking-wide mb-3 sm:mb-4">
-              📖 {getTranslation(currentLang, 'announcements')}
+                  {iq ? (
+                    <div className="bg-slate-950/75 rounded-xl px-2.5 py-2 border border-white/10 flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-bold uppercase text-slate-400">
+                        {getTranslation(currentLang, 'iqamah')}
+                      </span>
+                      <div className="text-right leading-tight">
+                        <span className="text-xs sm:text-sm font-mono font-black text-sky-300 block whitespace-nowrap">
+                          {formatPrayerTime(iq.time24)}
+                        </span>
+                        <span className="text-[9px] font-mono text-slate-400">
+                          {iq.isCustom ? 'Custom' : `+${iq.offsetMinutes}m`}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-amber-950/40 border border-amber-500/20 rounded-xl px-2.5 py-2 text-center text-[10px] font-bold text-amber-200">
+                      🌅 Duha / Ishraq
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Daily Reminder + Announcements */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-800 shadow-xl">
+            <h3 className="text-xs sm:text-sm font-black text-sky-300 uppercase tracking-wider mb-3">
+              {featuredSlide.icon} {featuredSlide.type}
             </h3>
-            <blockquote className="p-3.5 xs:p-4 rounded-2xl bg-slate-900/80 border-l-4 border-sky-400 italic text-slate-200 text-xs xs:text-sm leading-relaxed mb-3 sm:mb-4">
-              {currentLang === 'ar' ? (
-                <span>&ldquo;خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ&rdquo;</span>
-              ) : currentLang === 'ta' ? (
-                <span>&ldquo;உங்களில் சிறந்தவர் யார் என்றால் குர்ஆனைக் கற்று அதனைப் பிறருக்குக் கற்பிப்பவரே ஆவார்.&rdquo;</span>
-              ) : currentLang === 'si' ? (
-                <span>&ldquo;ඔබ අතරින් වඩාත්ම උතුම් තැනැත්තා නම් කුර්ආනය ඉගෙන ගෙන එය අන් අයට උගන්වන්නාය.&rdquo;</span>
-              ) : (
-                <span>&ldquo;The best among you are those who learn the Qur&apos;an and teach it to others.&rdquo;</span>
-              )}
+            <blockquote className="text-sm sm:text-base text-slate-100 italic leading-relaxed">
+              {featuredSlide.content}
               <footer className="text-xs text-sky-400 font-bold not-italic mt-2">
-                — Sahih Al-Bukhari (5027)
+                {featuredSlide.reference}
               </footer>
             </blockquote>
-          </section>
-        </main>
+          </div>
 
-        {/* Mobile Responsive Bottom Navigation Bar with Safe Area Inset */}
-        <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#030712]/95 backdrop-blur-xl border-t border-slate-800 px-6 pt-2.5 pb-[max(env(safe-area-inset-bottom,0px),0.75rem)] flex justify-between items-center text-xs font-bold shadow-2xl">
-          <Link href="/" className="flex flex-col items-center gap-1 text-sky-400 min-h-[44px] justify-center">
-            <span className="text-lg">🕌</span>
-            <span>{currentLang === 'ar' ? 'الرئيسية' : currentLang === 'ta' ? 'முகப்பு' : currentLang === 'si' ? 'මුල් පිටුව' : 'Home'}</span>
-          </Link>
-          <Link href="/tv" className="flex flex-col items-center gap-1 text-slate-400 hover:text-sky-400 min-h-[44px] justify-center">
-            <span className="text-lg">📺</span>
-            <span>{currentLang === 'ar' ? 'الشاشة' : currentLang === 'ta' ? 'டிவி' : currentLang === 'si' ? 'රූපවාහිනිය' : 'TV View'}</span>
-          </Link>
-          <Link href="/admin" className="flex flex-col items-center gap-1 text-slate-400 hover:text-sky-400 min-h-[44px] justify-center">
-            <span className="text-lg">🛠</span>
-            <span>{currentLang === 'ar' ? 'الإدارة' : currentLang === 'ta' ? 'நிர்வாகம்' : currentLang === 'si' ? 'පරිපාලක' : 'Admin'}</span>
-          </Link>
-        </nav>
-      </div>
-    </>
+          <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-800 shadow-xl">
+            <h3 className="text-xs sm:text-sm font-black text-emerald-300 uppercase tracking-wider mb-3">
+              📢 {getTranslation(currentLang, 'announcements')}
+            </h3>
+            <ul className="space-y-2 text-xs sm:text-sm text-slate-200">
+              {settings.announcements.map((msg, i) => (
+                <li key={i} className="bg-slate-950/60 px-3.5 py-2.5 rounded-xl border border-white/5">
+                  {msg}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#030712]/95 backdrop-blur-xl border-t border-slate-800 px-6 pt-2 pb-[max(env(safe-area-inset-bottom,0px),0.65rem)] flex justify-around items-center text-xs font-bold shadow-2xl">
+        <Link href="/" className="flex flex-col items-center gap-0.5 text-sky-400 min-h-[44px] justify-center">
+          <span className="text-lg">🕌</span>
+          <span>Home</span>
+        </Link>
+        <Link href="/tv" className="flex flex-col items-center gap-0.5 text-slate-400 hover:text-sky-300 min-h-[44px] justify-center">
+          <span className="text-lg">📺</span>
+          <span>TV View</span>
+        </Link>
+        <Link href="/admin" className="flex flex-col items-center gap-0.5 text-slate-400 hover:text-sky-300 min-h-[44px] justify-center">
+          <span className="text-lg">⚙️</span>
+          <span>Admin</span>
+        </Link>
+      </nav>
+    </div>
   );
 }

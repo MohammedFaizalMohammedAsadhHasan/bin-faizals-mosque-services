@@ -133,6 +133,7 @@ export interface TVSettings {
   autoCycleLanguages: boolean;
   selectedZoneId: string;
   timeAdjustmentMinutes: TimeAdjustmentMinutes;
+  hijriDayOffset?: number;
   time24Format: boolean;
   showSunrise: boolean;
   tarawihEnabled: boolean;
@@ -169,6 +170,7 @@ export const DEFAULT_SETTINGS: TVSettings = {
     maghrib: 0,
     isha: 0,
   },
+  hijriDayOffset: 0,
   time24Format: false,
   showSunrise: true,
   tarawihEnabled: false,
@@ -308,21 +310,24 @@ export function getTVSettings(): TVSettings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
 
-    // Sanitize background slides to ensure ONLY pure masjid architecture images
-    const rawSlides: string[] = Array.isArray(parsed.background?.slides) ? parsed.background.slides : [];
-    const sanitizedSlides = rawSlides.some((s: string) => s.includes('unsplash') || s.includes('http')) || rawSlides.length === 0
-      ? DEFAULT_SETTINGS.background.slides
-      : rawSlides;
+    // Keep valid local paths and HTTPS/HTTP image URLs; only restore defaults if empty
+    const rawSlides: string[] = Array.isArray(parsed.background?.slides)
+      ? parsed.background.slides.filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+      : [];
+    const sanitizedSlides = rawSlides.length > 0 ? rawSlides : DEFAULT_SETTINGS.background.slides;
 
     // Migrate announcement to current requested text if old version was cached
     let announcements = Array.isArray(parsed.announcements) ? parsed.announcements : DEFAULT_SETTINGS.announcements;
-    announcements = announcements.map((a: string) => {
-      let str = a.replace(/^📢\s*/, '');
-      if (str.includes('inside the prayer hall')) {
-        str = "📵Please turn off or silence your mobile phones inside the Mosque.";
-      }
-      return str;
-    });
+    announcements = announcements
+      .filter((a: unknown): a is string => typeof a === 'string' && a.trim().length > 0)
+      .map((a: string) => {
+        let str = a.replace(/^📢\s*/, '');
+        if (str.includes('inside the prayer hall')) {
+          str = "📵Please turn off or silence your mobile phones inside the Mosque.";
+        }
+        return str;
+      });
+    if (announcements.length === 0) announcements = DEFAULT_SETTINGS.announcements;
 
     const rawAudio = parsed.azanAudio || {};
     const sanitizedAudio: AzanAudioSettings = {
@@ -338,15 +343,26 @@ export function getTVSettings(): TVSettings {
       iqamahAlertEnabled: rawAudio.iqamahAlertEnabled !== false,
     };
 
-    const numeralSystem: NumeralSystem = parsed.numeralSystem
-      ? parsed.numeralSystem
-      : parsed.arabicNumerals
-        ? 'eastern_arabic'
-        : 'western';
+    const normalizedLang = String(parsed.language || 'en').toLowerCase() as LanguageCode;
+    const validLang: LanguageCode = ['en', 'ar', 'ta', 'si'].includes(normalizedLang) ? normalizedLang : 'en';
+
+    const numeralSystem: NumeralSystem =
+      parsed.numeralSystem === 'roman' || parsed.numeralSystem === 'eastern_arabic' || parsed.numeralSystem === 'western'
+        ? parsed.numeralSystem
+        : parsed.arabicNumerals
+          ? 'eastern_arabic'
+          : 'western';
+
+    const rawHijriOffset = Number(parsed.hijriDayOffset);
+    const hijriDayOffset = Number.isFinite(rawHijriOffset)
+      ? Math.max(-3, Math.min(3, Math.round(rawHijriOffset)))
+      : 0;
 
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      language: validLang,
+      hijriDayOffset,
       arabicNumerals: numeralSystem === 'eastern_arabic',
       numeralSystem,
       announcements,
@@ -356,12 +372,18 @@ export function getTVSettings(): TVSettings {
         slides: sanitizedSlides,
       },
       contact: { ...DEFAULT_SETTINGS.contact, ...parsed.contact },
+      timeAdjustmentMinutes: { ...DEFAULT_SETTINGS.timeAdjustmentMinutes, ...parsed.timeAdjustmentMinutes },
       iqamahOffsets: { ...DEFAULT_SETTINGS.iqamahOffsets, ...parsed.iqamahOffsets },
       customPrayerTimes: { ...DEFAULT_SETTINGS.customPrayerTimes, ...parsed.customPrayerTimes },
       customIqamahTimes: { ...DEFAULT_SETTINGS.customIqamahTimes, ...parsed.customIqamahTimes },
       azanAudio: sanitizedAudio,
       weather: { ...DEFAULT_SETTINGS.weather, ...parsed.weather },
-      specialPrayers: { ...DEFAULT_SETTINGS.specialPrayers, ...parsed.specialPrayers },
+      specialPrayers: {
+        jummah: { ...DEFAULT_SETTINGS.specialPrayers.jummah, ...parsed.specialPrayers?.jummah },
+        taraweeh: { ...DEFAULT_SETTINGS.specialPrayers.taraweeh, ...parsed.specialPrayers?.taraweeh },
+        eidFitr: { ...DEFAULT_SETTINGS.specialPrayers.eidFitr, ...parsed.specialPrayers?.eidFitr },
+        eidAdha: { ...DEFAULT_SETTINGS.specialPrayers.eidAdha, ...parsed.specialPrayers?.eidAdha },
+      },
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -371,11 +393,70 @@ export function getTVSettings(): TVSettings {
 export function saveTVSettings(settings: TVSettings): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    const normalizedLang = String(settings.language || 'en').toLowerCase() as LanguageCode;
+    const numeralSystem: NumeralSystem = settings.numeralSystem
+      ? settings.numeralSystem
+      : settings.arabicNumerals
+        ? 'eastern_arabic'
+        : 'western';
+    const normalized: TVSettings = {
+      ...settings,
+      language: ['en', 'ar', 'ta', 'si'].includes(normalizedLang) ? normalizedLang : 'en',
+      numeralSystem,
+      arabicNumerals: numeralSystem === 'eastern_arabic',
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     broadcastSettingsChange();
   } catch (err) {
     console.error('Failed to save settings:', err);
   }
+}
+
+export function resetTVSettings(): TVSettings {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('tv_clockSize');
+      localStorage.removeItem('tv_countdownSize');
+      localStorage.removeItem('tv_iqamahSize');
+      broadcastSettingsChange();
+    } catch {
+      // ignore
+    }
+  }
+  return DEFAULT_SETTINGS;
+}
+
+export function exportTVSettingsJSON(settings?: TVSettings): string {
+  const payload = settings || getTVSettings();
+  return JSON.stringify(payload, null, 2);
+}
+
+export function importTVSettingsJSON(jsonString: string): TVSettings {
+  const parsed = JSON.parse(jsonString);
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Invalid settings backup file.');
+  }
+  const merged: TVSettings = {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    contact: { ...DEFAULT_SETTINGS.contact, ...parsed.contact },
+    timeAdjustmentMinutes: { ...DEFAULT_SETTINGS.timeAdjustmentMinutes, ...parsed.timeAdjustmentMinutes },
+    iqamahOffsets: { ...DEFAULT_SETTINGS.iqamahOffsets, ...parsed.iqamahOffsets },
+    customPrayerTimes: { ...DEFAULT_SETTINGS.customPrayerTimes, ...parsed.customPrayerTimes },
+    customIqamahTimes: { ...DEFAULT_SETTINGS.customIqamahTimes, ...parsed.customIqamahTimes },
+    azanAudio: { ...DEFAULT_SETTINGS.azanAudio, ...parsed.azanAudio },
+    weather: { ...DEFAULT_SETTINGS.weather, ...parsed.weather },
+    background: { ...DEFAULT_SETTINGS.background, ...parsed.background },
+    specialPrayers: {
+      jummah: { ...DEFAULT_SETTINGS.specialPrayers.jummah, ...parsed.specialPrayers?.jummah },
+      taraweeh: { ...DEFAULT_SETTINGS.specialPrayers.taraweeh, ...parsed.specialPrayers?.taraweeh },
+      eidFitr: { ...DEFAULT_SETTINGS.specialPrayers.eidFitr, ...parsed.specialPrayers?.eidFitr },
+      eidAdha: { ...DEFAULT_SETTINGS.specialPrayers.eidAdha, ...parsed.specialPrayers?.eidAdha },
+    },
+  };
+  saveTVSettings(merged);
+  return merged;
 }
 
 export function broadcastSettingsChange(): void {

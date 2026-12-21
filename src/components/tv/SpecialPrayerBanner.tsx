@@ -33,7 +33,7 @@ export const SpecialPrayerBanner: React.FC<SpecialPrayerBannerProps> = ({ specia
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 text-xs font-mono shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-mono shrink-0">
             {item.khutbahTime && (
               <div className="bg-slate-950/80 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-blue-500/30">
                 <span className="text-slate-400 text-[9px] sm:text-[10px] block uppercase font-sans">Khutbah / Start</span>

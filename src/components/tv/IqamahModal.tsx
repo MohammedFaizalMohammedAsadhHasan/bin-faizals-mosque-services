@@ -9,20 +9,26 @@ interface IqamahModalProps {
   isOpen: boolean;
   onClose: () => void;
   audioSettings?: AzanAudioSettings;
+  skipAutoPlay?: boolean;
 }
 
 export const IqamahModal: React.FC<IqamahModalProps> = ({
   prayerName,
   isOpen,
   onClose,
-  audioSettings
+  audioSettings,
+  skipAutoPlay = false,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
-      stopAzanAudio();
       setIsPlaying(false);
+      return;
+    }
+
+    if (skipAutoPlay) {
+      setIsPlaying(Boolean(audioSettings?.enabled && audioSettings?.iqamahAlertEnabled !== false));
       return;
     }
 
@@ -38,7 +44,7 @@ export const IqamahModal: React.FC<IqamahModalProps> = ({
       stopAzanAudio();
       setIsPlaying(false);
     };
-  }, [isOpen, prayerName, audioSettings]);
+  }, [isOpen, prayerName, audioSettings, skipAutoPlay]);
 
   if (!isOpen) return null;
 

@@ -128,7 +128,9 @@ export function getFormattedHijriDate(
   lang: string = 'ar',
   useEasternDigits: boolean = true
 ): string {
-  const hijri = getHijriDate(date, dayOffset);
+  const safeDate = !date || Number.isNaN(date.getTime()) ? new Date() : date;
+  const safeOffset = Number.isFinite(dayOffset) ? dayOffset : 0;
+  const hijri = getHijriDate(safeDate, safeOffset);
   const norm = (lang || 'ar').toLowerCase();
   const monthIdx = Math.max(0, Math.min(11, hijri.month - 1));
 

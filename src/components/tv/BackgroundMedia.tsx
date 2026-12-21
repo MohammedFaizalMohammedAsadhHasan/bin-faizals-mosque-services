@@ -18,6 +18,8 @@ export const BackgroundMedia: React.FC<BackgroundMediaProps> = ({ settings }) =>
         "/images/royal-mosque-3.jpg"
       ];
 
+  const safeIndex = currentSlideIndex % slides.length;
+
   useEffect(() => {
     if (settings.type !== 'slideshow' || slides.length <= 1) return;
 
@@ -51,7 +53,7 @@ export const BackgroundMedia: React.FC<BackgroundMediaProps> = ({ settings }) =>
             <div
               key={imgUrl + idx}
               className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out scale-105 transform ${
-                idx === currentSlideIndex ? 'opacity-100' : 'opacity-0'
+                idx === safeIndex ? 'opacity-100' : 'opacity-0'
               }`}
               style={{
                 backgroundImage: `url('${imgUrl}')`,
