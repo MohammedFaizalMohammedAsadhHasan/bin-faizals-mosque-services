@@ -122,27 +122,27 @@ export const FONT_THEMES: FontTheme[] = [
 ];
 
 const CLOCK_SIZE_LEVELS = [
-  'text-xl sm:text-2xl lg:text-3xl xl:text-4xl',
-  'text-2xl sm:text-3xl lg:text-4xl xl:text-5xl',
-  'text-2xl sm:text-3xl lg:text-4xl xl:text-5xl 2xl:text-6xl',
-  'text-3xl sm:text-4xl lg:text-5xl xl:text-6xl 2xl:text-7xl',
-  'text-3xl sm:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
+  'text-3xl sm:text-4xl lg:text-5xl xl:text-6xl',
+  'text-3xl sm:text-5xl lg:text-6xl xl:text-7xl',
+  'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
+  'text-4xl sm:text-6xl lg:text-7xl xl:text-8xl 2xl:text-[6.5rem]',
+  'text-5xl sm:text-6xl lg:text-7xl xl:text-[6.5rem] 2xl:text-9xl',
 ];
 
 const COUNTDOWN_SIZE_LEVELS = [
-  'text-3xl sm:text-4xl lg:text-5xl xl:text-6xl',
-  'text-4xl sm:text-5xl lg:text-5xl xl:text-6xl 2xl:text-7xl',
-  'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
-  'text-5xl sm:text-6xl lg:text-7xl xl:text-8xl 2xl:text-8xl',
-  'text-5xl sm:text-7xl lg:text-7xl xl:text-8xl 2xl:text-9xl',
+  'text-4xl sm:text-5xl lg:text-5xl xl:text-6xl',
+  'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl',
+  'text-5xl sm:text-6xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
+  'text-5xl sm:text-6xl lg:text-7xl xl:text-8xl 2xl:text-9xl',
+  'text-6xl sm:text-7xl lg:text-8xl xl:text-8xl 2xl:text-9xl',
 ];
 
 const IQAMAH_SIZE_LEVELS = [
-  'text-sm sm:text-base',
-  'text-base sm:text-lg',
   'text-lg sm:text-xl',
   'text-xl sm:text-2xl',
   'text-2xl sm:text-3xl',
+  'text-2xl sm:text-4xl',
+  'text-3xl sm:text-4xl',
 ];
 
 function parseClampedSize(raw: string | null, fallback: number): number {
@@ -542,22 +542,22 @@ export const TVDisplay: React.FC = () => {
       />
 
       {/* TOP BAR */}
-      <header className="glass-panel flex flex-wrap lg:flex-nowrap justify-between items-center px-3 sm:px-5 py-2.5 rounded-2xl shrink-0 border border-blue-500/30 shadow-2xl relative z-30 gap-2 sm:gap-3">
+      <header className="glass-panel flex flex-wrap lg:flex-nowrap justify-between items-center px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl shrink-0 border-2 border-sky-400/40 shadow-2xl relative z-30 gap-2 sm:gap-4">
         {/* Mosque Name & Zone */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600 flex items-center justify-center text-lg sm:text-2xl shadow-lg border border-sky-300/60 shrink-0">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600 flex items-center justify-center text-xl sm:text-2xl shadow-lg border border-sky-200/80 shrink-0">
             🕌
           </div>
           <div className="min-w-0">
-            <h1 className={`text-sm sm:text-lg lg:text-xl xl:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r ${activeFontTheme.brandTitle} uppercase leading-none truncate`}>
+            <h1 className={`text-base sm:text-xl lg:text-2xl xl:text-3xl font-black tracking-wide text-white uppercase leading-tight truncate drop-shadow`}>
               {settings.mosqueName}
             </h1>
             <div className="mt-1 flex items-center gap-2">
-              <span className={`text-[9px] sm:text-xs font-black tracking-widest uppercase bg-blue-950/80 px-2 py-0.5 rounded-md border border-blue-500/30 ${activeFontTheme.accentText} whitespace-nowrap leading-none`}>
+              <span className="text-xs sm:text-sm font-black tracking-wider uppercase bg-blue-950 px-2.5 py-0.5 rounded-md border border-sky-400/50 text-sky-200 whitespace-nowrap leading-none">
                 {activeZone.name}
               </span>
               {weatherData && (
-                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-slate-300">
+                <span className="hidden sm:inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-white">
                   <span>{weatherData.icon}</span>
                   <span>{weatherData.tempC}°C</span>
                 </span>
@@ -570,7 +570,7 @@ export const TVDisplay: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <Link
             href="/"
-            className="p-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-blue-500/30 text-sky-200 hover:text-white transition-all text-base leading-none"
+            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/40 text-white transition-all text-lg leading-none"
             title="Go to Home Page"
             aria-label="Home"
           >
@@ -579,10 +579,10 @@ export const TVDisplay: React.FC = () => {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className={`p-2 rounded-xl border text-base leading-none transition-all ${
+            className={`p-2.5 rounded-xl border text-lg leading-none transition-all ${
               isFullscreen
-                ? 'bg-blue-600 border-sky-400 text-white'
-                : 'bg-slate-900/85 hover:bg-slate-800 border-blue-500/30 text-sky-200'
+                ? 'bg-blue-600 border-sky-300 text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-sky-400/40 text-white'
             }`}
             title={isFullscreen ? 'Exit Fullscreen (F)' : 'Enter Fullscreen (F)'}
             aria-label="Toggle Fullscreen"
@@ -592,12 +592,12 @@ export const TVDisplay: React.FC = () => {
           <button
             type="button"
             onClick={handleAudioButtonClick}
-            className={`p-2 rounded-xl border text-base leading-none transition-all ${
+            className={`p-2.5 rounded-xl border text-lg leading-none transition-all ${
               settings.azanAudio.enabled
                 ? audioReady
-                  ? 'bg-emerald-950/85 border-emerald-500/50 text-emerald-300'
-                  : 'bg-amber-950/90 border-amber-500/60 text-amber-200 animate-pulse'
-                : 'bg-slate-900/85 border-slate-700 text-slate-400'
+                  ? 'bg-emerald-950 border-emerald-400/70 text-emerald-200'
+                  : 'bg-amber-950 border-amber-400 text-amber-100 animate-pulse'
+                : 'bg-slate-900 border-slate-600 text-slate-300'
             }`}
             title={
               !audioReady
@@ -613,7 +613,7 @@ export const TVDisplay: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowLangModal(true)}
-            className="p-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-blue-500/30 text-sky-200 hover:text-white transition-all text-base leading-none"
+            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/40 text-white transition-all text-lg leading-none"
             title="Language & Number Format (L)"
             aria-label="Language options"
           >
@@ -622,7 +622,7 @@ export const TVDisplay: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowSettingsModal(true)}
-            className="p-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white transition-all text-base leading-none"
+            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/40 text-white transition-all text-lg leading-none"
             title="Quick Settings (0)"
             aria-label="Quick Settings"
           >
@@ -630,30 +630,30 @@ export const TVDisplay: React.FC = () => {
           </button>
         </div>
 
-        {/* Live Clock & Dates */}
-        <div className="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-3 lg:gap-4 pt-2 lg:pt-0 border-t border-white/10 lg:border-t-0 shrink-0">
-          <div className={`${CLOCK_SIZE_LEVELS[clockSize] ?? CLOCK_SIZE_LEVELS[2]} font-black font-mono tracking-tight leading-none text-white drop-shadow-[0_0_25px_rgba(56,189,248,0.5)]`}>
+        {/* Live Clock & Dates — Extra Large & High Contrast for Elders */}
+        <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 lg:gap-5 pt-2 lg:pt-0 border-t border-white/15 lg:border-t-0 shrink-0">
+          <div className={`${CLOCK_SIZE_LEVELS[clockSize] ?? CLOCK_SIZE_LEVELS[2]} font-black font-mono tracking-tight leading-none text-white bg-slate-950/90 border-2 border-sky-400/50 rounded-2xl px-3.5 sm:px-5 py-2 shadow-xl`}>
             <span className="inline-flex items-baseline tabular-nums whitespace-nowrap">
               <span>{formatDigits(clock.hh)}</span>
-              <span className="colon-main mx-0.5 text-sky-300">:</span>
+              <span className="colon-main mx-0.5 text-yellow-300">:</span>
               <span>{formatDigits(clock.mm)}</span>
-              <span className="colon-sec text-[0.48em] opacity-85 ml-1 text-sky-300">:</span>
-              <span className="text-[0.48em] opacity-90 text-sky-200">{formatDigits(clock.ss)}</span>
+              <span className="colon-sec text-[0.52em] ml-1 text-yellow-300">:</span>
+              <span className="text-[0.52em] text-sky-200">{formatDigits(clock.ss)}</span>
               {!settings.time24Format && (
-                <span className="text-[0.38em] ml-1.5 font-sans font-black tracking-wider uppercase text-sky-300">
+                <span className="text-[0.42em] ml-2 font-sans font-black tracking-wider uppercase text-yellow-300">
                   {clock.ampm || '--'}
                 </span>
               )}
             </span>
           </div>
 
-          <div className="h-9 sm:h-11 w-px bg-slate-700/60 hidden sm:block" />
+          <div className="h-12 sm:h-14 w-px bg-white/25 hidden sm:block" />
 
-          <div className="text-right flex flex-col items-end gap-0.5 min-w-0">
-            <div className="text-[11px] sm:text-xs xl:text-sm font-bold text-slate-100 uppercase tracking-wide truncate max-w-full">
+          <div className="text-right flex flex-col items-end gap-1 min-w-0">
+            <div className="text-xs sm:text-sm xl:text-lg font-extrabold text-white uppercase tracking-wide truncate max-w-full">
               {mounted && now ? formatLocalizedDate(now, lang, numeralSystem) : '---'}
             </div>
-            <div className={`text-[11px] sm:text-sm xl:text-base font-arabic font-bold truncate max-w-full ${activeFontTheme.accentText}`}>
+            <div className={`text-sm sm:text-base xl:text-xl font-arabic font-black truncate max-w-full ${activeFontTheme.accentText}`}>
               {mounted && hijriDateStr ? hijriDateStr : '---'}
             </div>
           </div>
@@ -690,19 +690,19 @@ export const TVDisplay: React.FC = () => {
                 >
                   <div className="flex justify-between items-center gap-1.5 shrink-0">
                     <span
-                      className={`text-base sm:text-lg lg:text-xl xl:text-2xl font-black uppercase tracking-wide leading-tight truncate ${
+                      className={`text-lg sm:text-xl lg:text-2xl xl:text-3xl font-black uppercase tracking-wide leading-tight truncate ${
                         isArabic ? 'font-arabic' : ''
-                      } ${isNext ? activeFontTheme.accentText : 'text-white'}`}
+                      } ${isNext ? 'text-yellow-300' : 'text-white'}`}
                     >
                       {item.label}
                     </span>
                     {isNext && (
-                      <span className={`px-2 py-0.5 text-white text-[10px] font-black rounded-full uppercase shadow shrink-0 ${activeFontTheme.cardActiveGlow}`}>
+                      <span className={`px-2.5 py-0.5 text-white text-xs font-black rounded-full uppercase shadow shrink-0 ${activeFontTheme.cardActiveGlow}`}>
                         {t('next')}
                       </span>
                     )}
                     {!isNext && isCurrent && (
-                      <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-black rounded-full uppercase shadow shrink-0">
+                      <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-xs font-black rounded-full uppercase shadow shrink-0">
                         {t('now')}
                       </span>
                     )}
@@ -710,18 +710,18 @@ export const TVDisplay: React.FC = () => {
 
                   {isSunrise ? (
                     <div className="flex-1 flex flex-col items-center justify-center my-2">
-                      <div className="text-2xl sm:text-3xl xl:text-4xl 2xl:text-5xl font-black font-mono tracking-tight leading-none text-white whitespace-nowrap">
+                      <div className="text-3xl sm:text-4xl xl:text-5xl 2xl:text-6xl font-black font-mono tracking-tight leading-none text-white whitespace-nowrap">
                         {mounted ? formatDisplayTime(item.azan24) : '--:--'}
                       </div>
                     </div>
                   ) : (
                     <div className="my-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-300 block mb-0.5">
+                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-200 block mb-1">
                         {t('azan')}
                       </span>
                       <div
-                        className={`text-2xl sm:text-3xl xl:text-4xl 2xl:text-5xl font-black font-mono tracking-tight leading-none whitespace-nowrap ${
-                          isNext ? activeFontTheme.prayerActiveTime : 'text-white'
+                        className={`text-3xl sm:text-4xl xl:text-5xl 2xl:text-6xl font-black font-mono tracking-tight leading-none whitespace-nowrap ${
+                          isNext ? 'text-yellow-200 drop-shadow-[0_0_16px_rgba(253,224,71,0.55)]' : 'text-white'
                         }`}
                       >
                         {mounted ? formatDisplayTime(item.azan24) : '--:--'}
@@ -730,22 +730,22 @@ export const TVDisplay: React.FC = () => {
                   )}
 
                   {isSunrise ? (
-                    <div className="bg-amber-950/40 border border-amber-500/25 rounded-xl px-2 py-1.5 text-center shrink-0">
-                      <span className="text-[10px] xl:text-xs font-bold uppercase tracking-wider text-amber-200">
+                    <div className="bg-amber-950/75 border border-amber-400/50 rounded-xl px-2.5 py-2 text-center shrink-0">
+                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-200">
                         🌅 Duha / Ishraq
                       </span>
                     </div>
                   ) : (
-                    <div className="bg-slate-950/80 border border-white/10 rounded-xl px-2.5 py-2 flex justify-between items-center gap-2 shrink-0">
-                      <span className="text-[10px] xl:text-xs font-black uppercase tracking-wider text-slate-300 shrink-0">
+                    <div className="bg-slate-950/95 border border-white/20 rounded-xl px-3 py-2 flex justify-between items-center gap-2 shrink-0">
+                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-100 shrink-0">
                         {t('iqamah')}
                       </span>
                       <div className="text-right min-w-0">
-                        <span className={`font-mono font-black text-base sm:text-lg xl:text-2xl 2xl:text-3xl block leading-none whitespace-nowrap ${isNext ? activeFontTheme.accentText : 'text-sky-300'}`}>
+                        <span className={`font-mono font-black text-xl sm:text-2xl xl:text-3xl 2xl:text-4xl block leading-none whitespace-nowrap ${isNext ? 'text-yellow-300' : 'text-sky-200'}`}>
                           {iq ? formatDisplayTime(iq.time24) : '--:--'}
                         </span>
                         {iq && (
-                          <span className="text-[10px] font-mono font-bold text-slate-400 block mt-0.5">
+                          <span className="text-xs font-mono font-bold text-emerald-300 block mt-0.5">
                             {iq.isCustom ? 'Custom' : formatDigits(`+${iq.offsetMinutes}m`)}
                           </span>
                         )}
@@ -760,9 +760,9 @@ export const TVDisplay: React.FC = () => {
           {/* Right Column: Hero Countdown + Next Prayer Info + Hadith */}
           <div className="col-span-1 lg:col-span-4 h-auto lg:h-full min-h-0 flex flex-col gap-2.5 sm:gap-3 justify-between">
             {/* Hero Countdown */}
-            <div className="glass-card-hero p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden border border-sky-400/40 shadow-2xl flex-[1.25] min-h-0">
+            <div className="glass-card-hero p-4 sm:p-5 rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden border-2 border-sky-400/60 shadow-2xl flex-[1.25] min-h-0">
               <div className={`absolute top-0 left-0 w-full h-1.5 ${activeFontTheme.cardActiveGlow}`} />
-              <span className={`text-[10px] sm:text-xs font-black tracking-widest uppercase px-3.5 py-1 rounded-full border mb-2 ${activeFontTheme.badgeBorder}`}>
+              <span className="text-xs sm:text-sm font-black tracking-widest uppercase px-4 py-1 rounded-full border-2 border-sky-300/60 bg-slate-950/90 text-white mb-2">
                 {mounted && prayerState
                   ? `${t('countdownTo')} ${t(prayerState.nextPrayer).toUpperCase()}`
                   : `${t('countdownTo')} ---`}
@@ -770,7 +770,7 @@ export const TVDisplay: React.FC = () => {
               <div className={`${COUNTDOWN_SIZE_LEVELS[countdownSize] ?? COUNTDOWN_SIZE_LEVELS[2]} font-black font-mono tracking-tight leading-none tabular-nums whitespace-nowrap ${activeFontTheme.countdownGlow}`}>
                 {mounted && prayerState ? formatCountdown(prayerState.timeRemainingSeconds) : '00:00:00'}
               </div>
-              <div className="w-full bg-slate-950/80 rounded-full h-2.5 mt-3 overflow-hidden border border-white/10 p-0.5">
+              <div className="w-full bg-slate-950/90 rounded-full h-3 mt-3 overflow-hidden border border-white/20 p-0.5">
                 <div
                   className={`h-full rounded-full transition-all duration-1000 ${activeFontTheme.cardActiveGlow}`}
                   style={{ width: `${mounted && prayerState ? Math.max(3, prayerState.progressPercent) : 3}%` }}
@@ -779,30 +779,30 @@ export const TVDisplay: React.FC = () => {
             </div>
 
             {/* Next Prayer & Audio Status */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 flex flex-col justify-between gap-2 flex-[0.85] min-h-0 shadow-xl">
-              <div className="flex justify-between items-center text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-300 border-b border-white/10 pb-1.5 gap-2">
-                <span className="truncate">🕒 Next Call Summary</span>
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-950/92 border border-white/20 flex flex-col justify-between gap-2 flex-[0.85] min-h-0 shadow-xl">
+              <div className="flex justify-between items-center text-xs sm:text-sm font-black uppercase tracking-wider text-white border-b border-white/15 pb-1.5 gap-2">
+                <span className="truncate">🕒 Next Call</span>
                 <span
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                  className={`px-2.5 py-0.5 rounded-md text-xs font-black shrink-0 ${
                     settings.azanAudio.enabled
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-600/35 text-emerald-200 border border-emerald-400/60'
+                      : 'bg-slate-800 text-slate-200'
                   }`}
                 >
                   {settings.azanAudio.enabled ? 'SOUND ON' : 'MUTED'}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div className="bg-slate-900/90 p-2.5 rounded-xl border border-white/5 min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Azan</span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="bg-slate-900 p-2.5 rounded-xl border border-white/15 min-w-0">
+                  <span className="text-xs uppercase font-black text-sky-200 block">Azan</span>
                   <span className={`${IQAMAH_SIZE_LEVELS[iqamahSize] ?? IQAMAH_SIZE_LEVELS[1]} font-black font-mono text-white whitespace-nowrap block truncate`}>
                     {mounted && prayerTimes && prayerState ? formatDisplayTime(prayerTimes[prayerState.nextPrayer]) : '--:--'}
                   </span>
                 </div>
-                <div className="bg-slate-900/90 p-2.5 rounded-xl border border-white/5 min-w-0">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Iqamah</span>
-                  <span className={`${IQAMAH_SIZE_LEVELS[iqamahSize] ?? IQAMAH_SIZE_LEVELS[1]} font-black font-mono text-sky-300 whitespace-nowrap block truncate`}>
+                <div className="bg-slate-900 p-2.5 rounded-xl border border-white/15 min-w-0">
+                  <span className="text-xs uppercase font-black text-emerald-200 block">Iqamah</span>
+                  <span className={`${IQAMAH_SIZE_LEVELS[iqamahSize] ?? IQAMAH_SIZE_LEVELS[1]} font-black font-mono text-yellow-300 whitespace-nowrap block truncate`}>
                     {mounted && prayerTimes && prayerState
                       ? prayerState.nextPrayer !== 'sunrise'
                         ? formatDisplayTime(
@@ -814,15 +814,15 @@ export const TVDisplay: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10px] sm:text-xs">
-                <span className="text-slate-400 truncate">Keys: 0 Settings • F Fullscreen • M Mute</span>
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-xs">
+                <span className="text-slate-200 font-semibold truncate">0 Settings • F Fullscreen • M Mute</span>
                 <button
                   type="button"
                   onClick={() => {
                     unlockAudioContext();
                     playAzanAudio(settings.azanAudio.fajrAudio || '/audio/azan-madina.mp3', settings.azanAudio.volume);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] uppercase shrink-0"
+                  className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-black text-xs uppercase shrink-0"
                 >
                   Test 🔊
                 </button>
@@ -830,20 +830,20 @@ export const TVDisplay: React.FC = () => {
             </div>
 
             {/* Hadith / Inspiration Slide */}
-            <div className="glass-panel p-3.5 rounded-2xl flex flex-col justify-between flex-[0.85] min-h-0 border border-slate-700/60 shadow-xl overflow-hidden">
-              <div className={`flex justify-between items-center text-[10px] sm:text-xs font-black tracking-widest uppercase mb-1 ${activeFontTheme.accentText}`}>
+            <div className="glass-panel p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between flex-[0.85] min-h-0 border border-white/20 shadow-xl overflow-hidden">
+              <div className="flex justify-between items-center text-xs sm:text-sm font-black tracking-wider uppercase mb-1 text-yellow-300">
                 <span className="flex items-center gap-1.5 truncate">
                   <span>{currentSlide.icon}</span>
                   <span className="truncate">{currentSlide.type}</span>
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                <span className="text-xs text-slate-200 font-mono shrink-0">
                   {slideIndex + 1}/{slidesList.length}
                 </span>
               </div>
-              <p className="text-slate-100 text-xs sm:text-sm font-medium leading-snug italic line-clamp-3">
+              <p className="text-white text-sm sm:text-base font-semibold leading-snug italic line-clamp-3">
                 {currentSlide.content}
               </p>
-              <div className={`text-[10px] sm:text-xs font-bold mt-1 border-t border-white/10 pt-1 truncate ${activeFontTheme.accentText}`}>
+              <div className="text-xs sm:text-sm font-bold mt-1 border-t border-white/15 pt-1 truncate text-sky-200">
                 {currentSlide.reference}
               </div>
             </div>
@@ -852,13 +852,13 @@ export const TVDisplay: React.FC = () => {
       </main>
 
       {/* Bottom Ticker */}
-      <footer className="glass-panel px-3 sm:px-5 py-1.5 sm:py-2 rounded-2xl flex items-center shrink-0 border border-slate-800 relative z-10 shadow-2xl">
-        <div className={`px-3 py-1 text-white text-xs font-black rounded-xl mr-3 shrink-0 shadow flex items-center gap-1.5 ${activeFontTheme.cardActiveGlow}`}>
+      <footer className="glass-panel px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl flex items-center shrink-0 border-2 border-white/15 relative z-10 shadow-2xl">
+        <div className={`px-3.5 py-1.5 text-white text-xs sm:text-sm font-black rounded-xl mr-3 shrink-0 shadow flex items-center gap-1.5 ${activeFontTheme.cardActiveGlow}`}>
           <span>📢</span>
-          <span className="text-[10px] sm:text-xs uppercase tracking-widest hidden sm:inline">{t('announcements')}</span>
+          <span className="text-xs sm:text-sm uppercase tracking-wider hidden sm:inline">{t('announcements')}</span>
         </div>
         <div className="overflow-hidden whitespace-nowrap flex-1 relative">
-          <div className="inline-block animate-marquee text-xs sm:text-sm font-bold text-slate-100 tracking-wide">
+          <div className="inline-block animate-marquee text-sm sm:text-lg lg:text-xl font-black text-white tracking-wide">
             <span>{announcementsStr}</span>
             <span className="mx-16" />
             <span>{announcementsStr}</span>

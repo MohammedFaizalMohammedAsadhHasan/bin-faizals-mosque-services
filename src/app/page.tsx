@@ -242,20 +242,20 @@ export default function PublicHomePage() {
         {/* Hero Row: Live Clock + Next Prayer Countdown + Qibla */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
           <div className="lg:col-span-7 glass-card-hero p-5 sm:p-7 rounded-3xl border border-sky-400/40 shadow-2xl flex flex-col justify-between gap-5">
-            {/* Live Current Clock */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            {/* Live Current Clock — Large & High Contrast for Elders */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300/90 block mb-1">
+                <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-sky-200 block mb-1.5">
                   Current Time
                 </span>
-                <div className="text-3xl sm:text-4xl font-black font-mono text-white tabular-nums tracking-tight flex items-baseline">
+                <div className="text-4xl sm:text-5xl xl:text-6xl font-black font-mono text-white tabular-nums tracking-tight flex items-baseline bg-slate-950/90 border-2 border-sky-400/50 rounded-2xl px-4 py-2 shadow-xl">
                   <span>{formatDigits(clock.hh)}</span>
-                  <span className="colon-main mx-0.5 text-sky-300">:</span>
+                  <span className="colon-main mx-0.5 text-yellow-300">:</span>
                   <span>{formatDigits(clock.mm)}</span>
-                  <span className="colon-sec text-[0.55em] text-sky-300/80 ml-1">:</span>
+                  <span className="colon-sec text-[0.55em] text-yellow-300 ml-1">:</span>
                   <span className="text-[0.55em] text-sky-200">{formatDigits(clock.ss)}</span>
                   {clock.ampm && (
-                    <span className="text-[0.42em] ml-2 font-sans font-black text-sky-300 uppercase">
+                    <span className="text-[0.42em] ml-2 font-sans font-black text-yellow-300 uppercase">
                       {clock.ampm}
                     </span>
                   )}
@@ -263,12 +263,12 @@ export default function PublicHomePage() {
               </div>
 
               <div className="text-left sm:text-right">
-                <div className="text-xs sm:text-sm font-bold text-slate-100">
+                <div className="text-sm sm:text-base font-extrabold text-white">
                   {mounted && now
                     ? formatLocalizedDate(now, currentLang, numeralSystem)
                     : '---'}
                 </div>
-                <div className="text-xs sm:text-sm font-arabic font-bold text-sky-300 mt-0.5">
+                <div className="text-sm sm:text-lg font-arabic font-black text-yellow-300 mt-1">
                   {hijriDateStr || '---'}
                 </div>
               </div>
@@ -277,30 +277,30 @@ export default function PublicHomePage() {
             {/* Next Prayer Countdown */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs font-black text-sky-200 tracking-widest uppercase bg-blue-950/90 px-3 py-1 rounded-full border border-sky-400/40">
+                <span className="text-xs sm:text-sm font-black text-white tracking-widest uppercase bg-blue-950 px-3.5 py-1.5 rounded-full border-2 border-sky-400/60">
                   {getTranslation(currentLang, 'next')}:{' '}
                   {prayerState ? getTranslation(currentLang, prayerState.nextPrayer) : '---'}
                 </span>
                 {times && prayerState && (
-                  <span className="text-xs sm:text-sm font-mono font-bold text-sky-300">
+                  <span className="text-base sm:text-lg font-mono font-black text-yellow-300">
                     {formatPrayerTime(times[prayerState.nextPrayer])}
                   </span>
                 )}
               </div>
 
-              <div className="text-5xl sm:text-6xl font-black text-sky-300 font-mono tracking-tight tabular-nums leading-none my-2 drop-shadow-xl">
+              <div className="text-5xl sm:text-6xl xl:text-7xl font-black text-sky-200 font-mono tracking-tight tabular-nums leading-none my-2 drop-shadow-xl">
                 {prayerState ? formatSeconds(prayerState.timeRemainingSeconds) : '00:00:00'}
               </div>
 
               {/* Accurate Progress Bar */}
-              <div className="w-full bg-slate-950/80 rounded-full h-2.5 mt-3 overflow-hidden border border-white/10 p-0.5">
+              <div className="w-full bg-slate-950/90 rounded-full h-3 mt-3 overflow-hidden border border-white/20 p-0.5">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-300 transition-all duration-1000"
                   style={{ width: `${prayerState ? Math.max(3, prayerState.progressPercent) : 3}%` }}
                 />
               </div>
 
-              <p className="text-xs text-sky-100/85 mt-2.5">
+              <p className="text-sm text-white/95 font-semibold mt-3">
                 {getTranslation(currentLang, 'iqamahNotice')}
               </p>
             </div>
@@ -364,49 +364,49 @@ export default function PublicHomePage() {
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
-                      className={`text-sm sm:text-base font-black uppercase truncate ${
+                      className={`text-base sm:text-lg font-black uppercase truncate ${
                         isArabic ? 'font-arabic' : ''
-                      } ${isNext ? 'text-sky-200' : 'text-white'}`}
+                      } ${isNext ? 'text-yellow-300' : 'text-white'}`}
                     >
                       {item.name}
                     </span>
                     {isNext && (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase rounded-full bg-blue-600 text-white shrink-0">
+                      <span className="px-2 py-0.5 text-[11px] font-black uppercase rounded-full bg-blue-600 text-white shrink-0">
                         {getTranslation(currentLang, 'next')}
                       </span>
                     )}
                     {!isNext && isCurrent && (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase rounded-full bg-emerald-600 text-white shrink-0">
+                      <span className="px-2 py-0.5 text-[11px] font-black uppercase rounded-full bg-emerald-600 text-white shrink-0">
                         {getTranslation(currentLang, 'now')}
                       </span>
                     )}
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                    <span className="text-xs font-black uppercase text-sky-200 block">
                       {item.key === 'sunrise' ? 'Time' : getTranslation(currentLang, 'azan')}
                     </span>
-                    <div className={`text-xl sm:text-2xl font-black font-mono whitespace-nowrap ${isNext ? 'text-sky-200' : 'text-white'}`}>
+                    <div className={`text-2xl sm:text-3xl font-black font-mono whitespace-nowrap ${isNext ? 'text-yellow-200' : 'text-white'}`}>
                       {formatPrayerTime(item.azan24)}
                     </div>
                   </div>
 
                   {iq ? (
-                    <div className="bg-slate-950/75 rounded-xl px-2.5 py-2 border border-white/10 flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-bold uppercase text-slate-400">
+                    <div className="bg-slate-950/92 rounded-xl px-3 py-2 border border-white/20 flex items-center justify-between gap-1">
+                      <span className="text-xs font-black uppercase text-slate-100">
                         {getTranslation(currentLang, 'iqamah')}
                       </span>
                       <div className="text-right leading-tight">
-                        <span className="text-xs sm:text-sm font-mono font-black text-sky-300 block whitespace-nowrap">
+                        <span className={`text-sm sm:text-base font-mono font-black block whitespace-nowrap ${isNext ? 'text-yellow-300' : 'text-sky-200'}`}>
                           {formatPrayerTime(iq.time24)}
                         </span>
-                        <span className="text-[9px] font-mono text-slate-400">
+                        <span className="text-[11px] font-mono font-bold text-emerald-300">
                           {iq.isCustom ? 'Custom' : `+${iq.offsetMinutes}m`}
                         </span>
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-amber-950/40 border border-amber-500/20 rounded-xl px-2.5 py-2 text-center text-[10px] font-bold text-amber-200">
+                    <div className="bg-amber-950/75 border border-amber-400/50 rounded-xl px-2.5 py-2 text-center text-xs font-black text-amber-200">
                       🌅 Duha / Ishraq
                     </div>
                   )}

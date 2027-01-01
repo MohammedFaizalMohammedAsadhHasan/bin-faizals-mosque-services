@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bin-faizal-mosque-v4';
+const CACHE_NAME = 'bin-faizal-mosque-v5';
 const STATIC_ASSETS = [
   '/',
   '/tv',
