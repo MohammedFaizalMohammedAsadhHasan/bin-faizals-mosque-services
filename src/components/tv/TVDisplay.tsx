@@ -121,35 +121,78 @@ export const FONT_THEMES: FontTheme[] = [
   },
 ];
 
-const CLOCK_SIZE_LEVELS = [
-  'text-3xl sm:text-4xl lg:text-5xl xl:text-6xl',
-  'text-3xl sm:text-5xl lg:text-6xl xl:text-7xl',
-  'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
-  'text-4xl sm:text-6xl lg:text-7xl xl:text-8xl 2xl:text-[6.5rem]',
-  'text-5xl sm:text-6xl lg:text-7xl xl:text-[6.5rem] 2xl:text-9xl',
+const MAX_SIZE_LEVEL = 9; // 10 levels total: 1/10 … 10/10
+
+const CLOCK_FONT_SIZES = [
+  'clamp(1.75rem, 3.2vw, 3.25rem)',
+  'clamp(2rem, 3.8vw, 4rem)',
+  'clamp(2.25rem, 4.4vw, 4.75rem)',
+  'clamp(2.5rem, 5vw, 5.5rem)',
+  'clamp(2.75rem, 5.6vw, 6.25rem)',
+  'clamp(3rem, 6.4vw, 7.25rem)',
+  'clamp(3.25rem, 7.2vw, 8.25rem)',
+  'clamp(3.5rem, 8vw, 9.5rem)',
+  'clamp(3.75rem, 9vw, 11rem)',
+  'clamp(4rem, 10vw, 12.5rem)',
 ];
 
-const COUNTDOWN_SIZE_LEVELS = [
-  'text-4xl sm:text-5xl lg:text-5xl xl:text-6xl',
-  'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl',
-  'text-5xl sm:text-6xl lg:text-6xl xl:text-7xl 2xl:text-8xl',
-  'text-5xl sm:text-6xl lg:text-7xl xl:text-8xl 2xl:text-9xl',
-  'text-6xl sm:text-7xl lg:text-8xl xl:text-8xl 2xl:text-9xl',
+const COUNTDOWN_FONT_SIZES = [
+  'clamp(2rem, 3.2vw, 3.25rem)',
+  'clamp(2.35rem, 3.8vw, 4rem)',
+  'clamp(2.7rem, 4.4vw, 4.75rem)',
+  'clamp(3rem, 5vw, 5.5rem)',
+  'clamp(3.25rem, 5.6vw, 6.25rem)',
+  'clamp(3.5rem, 6.4vw, 7.25rem)',
+  'clamp(3.75rem, 7.2vw, 8.25rem)',
+  'clamp(4rem, 8vw, 9.25rem)',
+  'clamp(4.25rem, 8.8vw, 10.5rem)',
+  'clamp(4.5rem, 9.6vw, 11.75rem)',
 ];
 
-const IQAMAH_SIZE_LEVELS = [
-  'text-lg sm:text-xl',
-  'text-xl sm:text-2xl',
-  'text-2xl sm:text-3xl',
-  'text-2xl sm:text-4xl',
-  'text-3xl sm:text-4xl',
+const PRAYER_AZAN_FONT_SIZES = [
+  'clamp(1.5rem, 2.2vw, 2.25rem)',
+  'clamp(1.7rem, 2.6vw, 2.6rem)',
+  'clamp(1.9rem, 3vw, 3rem)',
+  'clamp(2.1rem, 3.4vw, 3.4rem)',
+  'clamp(2.3rem, 3.8vw, 3.85rem)',
+  'clamp(2.5rem, 4.2vw, 4.35rem)',
+  'clamp(2.7rem, 4.7vw, 4.9rem)',
+  'clamp(2.9rem, 5.2vw, 5.5rem)',
+  'clamp(3.15rem, 5.8vw, 6.2rem)',
+  'clamp(3.4rem, 6.4vw, 7rem)',
+];
+
+const PRAYER_IQAMAH_FONT_SIZES = [
+  'clamp(1.1rem, 1.5vw, 1.6rem)',
+  'clamp(1.25rem, 1.8vw, 1.9rem)',
+  'clamp(1.4rem, 2.1vw, 2.2rem)',
+  'clamp(1.55rem, 2.4vw, 2.5rem)',
+  'clamp(1.7rem, 2.7vw, 2.85rem)',
+  'clamp(1.85rem, 3vw, 3.2rem)',
+  'clamp(2rem, 3.4vw, 3.6rem)',
+  'clamp(2.2rem, 3.8vw, 4.1rem)',
+  'clamp(2.4rem, 4.2vw, 4.6rem)',
+  'clamp(2.6rem, 4.7vw, 5.2rem)',
+];
+
+const SUMMARY_FONT_SIZES = [
+  'clamp(1.1rem, 1.4vw, 1.4rem)',
+  'clamp(1.25rem, 1.7vw, 1.75rem)',
+  'clamp(1.4rem, 2vw, 2.1rem)',
+  'clamp(1.55rem, 2.3vw, 2.45rem)',
+  'clamp(1.75rem, 2.7vw, 2.85rem)',
+  'clamp(1.95rem, 3.1vw, 3.25rem)',
+  'clamp(2.15rem, 3.5vw, 3.7rem)',
+  'clamp(2.35rem, 3.9vw, 4.15rem)',
+  'clamp(2.6rem, 4.4vw, 4.7rem)',
+  'clamp(2.85rem, 4.9vw, 5.25rem)',
 ];
 
 function parseClampedSize(raw: string | null, fallback: number): number {
   if (raw === null) return fallback;
   const parsed = parseInt(raw, 10);
   if (!Number.isFinite(parsed)) return fallback;
-  return Math.max(0, Math.min(4, parsed));
+  return Math.max(0, Math.min(MAX_SIZE_LEVEL, parsed));
 }
 
 export const TVDisplay: React.FC = () => {
@@ -173,9 +216,10 @@ export const TVDisplay: React.FC = () => {
   const [audioReady, setAudioReady] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const [clockSize, setClockSize] = useState<number>(2);
-  const [countdownSize, setCountdownSize] = useState<number>(2);
-  const [iqamahSize, setIqamahSize] = useState<number>(1);
+  const [clockSize, setClockSize] = useState<number>(4);
+  const [countdownSize, setCountdownSize] = useState<number>(4);
+  const [prayerSize, setPrayerSize] = useState<number>(3);
+  const [iqamahSize, setIqamahSize] = useState<number>(2);
 
   const lang = String(settings.language || 'en').toLowerCase() as LanguageCode;
   const numeralSystem = settings.numeralSystem || (settings.arabicNumerals ? 'eastern_arabic' : 'western');
@@ -204,9 +248,10 @@ export const TVDisplay: React.FC = () => {
 
   // Client hydration & live settings subscription
   useEffect(() => {
-    setClockSize(parseClampedSize(localStorage.getItem('tv_clockSize'), 2));
-    setCountdownSize(parseClampedSize(localStorage.getItem('tv_countdownSize'), 2));
-    setIqamahSize(parseClampedSize(localStorage.getItem('tv_iqamahSize'), 1));
+    setClockSize(parseClampedSize(localStorage.getItem('tv_clockSize'), 4));
+    setCountdownSize(parseClampedSize(localStorage.getItem('tv_countdownSize'), 4));
+    setPrayerSize(parseClampedSize(localStorage.getItem('tv_prayerSize'), 3));
+    setIqamahSize(parseClampedSize(localStorage.getItem('tv_iqamahSize'), 2));
     setSettings(getTVSettings());
     setNow(new Date());
     setAudioReady(isAudioUnlocked());
@@ -218,21 +263,28 @@ export const TVDisplay: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  // Update size preferences safely
-  const changeSize = (key: 'clock' | 'countdown' | 'iqamah', delta: number) => {
+  // Update size preferences safely (10 levels: 0..9)
+  const setSizeValue = (key: 'clock' | 'countdown' | 'prayer' | 'iqamah', rawVal: number) => {
+    const next = Math.max(0, Math.min(MAX_SIZE_LEVEL, rawVal));
     if (key === 'clock') {
-      const next = Math.max(0, Math.min(4, clockSize + delta));
       setClockSize(next);
       localStorage.setItem('tv_clockSize', String(next));
     } else if (key === 'countdown') {
-      const next = Math.max(0, Math.min(4, countdownSize + delta));
       setCountdownSize(next);
       localStorage.setItem('tv_countdownSize', String(next));
+    } else if (key === 'prayer') {
+      setPrayerSize(next);
+      localStorage.setItem('tv_prayerSize', String(next));
     } else {
-      const next = Math.max(0, Math.min(4, iqamahSize + delta));
       setIqamahSize(next);
       localStorage.setItem('tv_iqamahSize', String(next));
     }
+  };
+
+  const changeSize = (key: 'clock' | 'countdown' | 'prayer' | 'iqamah', delta: number) => {
+    const current =
+      key === 'clock' ? clockSize : key === 'countdown' ? countdownSize : key === 'prayer' ? prayerSize : iqamahSize;
+    setSizeValue(key, current + delta);
   };
 
   // Monitor audio unlock status
@@ -632,7 +684,10 @@ export const TVDisplay: React.FC = () => {
 
         {/* Live Clock & Dates — Extra Large & High Contrast for Elders */}
         <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-3 lg:gap-5 pt-2 lg:pt-0 border-t border-white/15 lg:border-t-0 shrink-0">
-          <div className={`${CLOCK_SIZE_LEVELS[clockSize] ?? CLOCK_SIZE_LEVELS[2]} font-black font-mono tracking-tight leading-none text-white bg-slate-950/90 border-2 border-sky-400/50 rounded-2xl px-3.5 sm:px-5 py-2 shadow-xl`}>
+          <div
+            style={{ fontSize: CLOCK_FONT_SIZES[clockSize] ?? CLOCK_FONT_SIZES[4] }}
+            className="font-black font-mono tracking-tight leading-none text-white bg-slate-950/90 border-2 border-sky-400/50 rounded-2xl px-3.5 sm:px-5 py-2 shadow-xl"
+          >
             <span className="inline-flex items-baseline tabular-nums whitespace-nowrap">
               <span>{formatDigits(clock.hh)}</span>
               <span className="colon-main mx-0.5 text-yellow-300">:</span>
@@ -710,7 +765,10 @@ export const TVDisplay: React.FC = () => {
 
                   {isSunrise ? (
                     <div className="flex-1 flex flex-col items-center justify-center my-2">
-                      <div className="text-3xl sm:text-4xl xl:text-5xl 2xl:text-6xl font-black font-mono tracking-tight leading-none text-white whitespace-nowrap">
+                      <div
+                        style={{ fontSize: PRAYER_AZAN_FONT_SIZES[prayerSize] ?? PRAYER_AZAN_FONT_SIZES[3] }}
+                        className="font-black font-mono tracking-tight leading-none text-white whitespace-nowrap"
+                      >
                         {mounted ? formatDisplayTime(item.azan24) : '--:--'}
                       </div>
                     </div>
@@ -720,7 +778,8 @@ export const TVDisplay: React.FC = () => {
                         {t('azan')}
                       </span>
                       <div
-                        className={`text-3xl sm:text-4xl xl:text-5xl 2xl:text-6xl font-black font-mono tracking-tight leading-none whitespace-nowrap ${
+                        style={{ fontSize: PRAYER_AZAN_FONT_SIZES[prayerSize] ?? PRAYER_AZAN_FONT_SIZES[3] }}
+                        className={`font-black font-mono tracking-tight leading-none whitespace-nowrap ${
                           isNext ? 'text-yellow-200 drop-shadow-[0_0_16px_rgba(253,224,71,0.55)]' : 'text-white'
                         }`}
                       >
@@ -741,7 +800,10 @@ export const TVDisplay: React.FC = () => {
                         {t('iqamah')}
                       </span>
                       <div className="text-right min-w-0">
-                        <span className={`font-mono font-black text-xl sm:text-2xl xl:text-3xl 2xl:text-4xl block leading-none whitespace-nowrap ${isNext ? 'text-yellow-300' : 'text-sky-200'}`}>
+                        <span
+                          style={{ fontSize: PRAYER_IQAMAH_FONT_SIZES[prayerSize] ?? PRAYER_IQAMAH_FONT_SIZES[3] }}
+                          className={`font-mono font-black block leading-none whitespace-nowrap ${isNext ? 'text-yellow-300' : 'text-sky-200'}`}
+                        >
                           {iq ? formatDisplayTime(iq.time24) : '--:--'}
                         </span>
                         {iq && (
@@ -767,7 +829,10 @@ export const TVDisplay: React.FC = () => {
                   ? `${t('countdownTo')} ${t(prayerState.nextPrayer).toUpperCase()}`
                   : `${t('countdownTo')} ---`}
               </span>
-              <div className={`${COUNTDOWN_SIZE_LEVELS[countdownSize] ?? COUNTDOWN_SIZE_LEVELS[2]} font-black font-mono tracking-tight leading-none tabular-nums whitespace-nowrap ${activeFontTheme.countdownGlow}`}>
+              <div
+                style={{ fontSize: COUNTDOWN_FONT_SIZES[countdownSize] ?? COUNTDOWN_FONT_SIZES[4] }}
+                className={`font-black font-mono tracking-tight leading-none tabular-nums whitespace-nowrap ${activeFontTheme.countdownGlow}`}
+              >
                 {mounted && prayerState ? formatCountdown(prayerState.timeRemainingSeconds) : '00:00:00'}
               </div>
               <div className="w-full bg-slate-950/90 rounded-full h-3 mt-3 overflow-hidden border border-white/20 p-0.5">
@@ -796,13 +861,19 @@ export const TVDisplay: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-white/15 min-w-0">
                   <span className="text-xs uppercase font-black text-sky-200 block">Azan</span>
-                  <span className={`${IQAMAH_SIZE_LEVELS[iqamahSize] ?? IQAMAH_SIZE_LEVELS[1]} font-black font-mono text-white whitespace-nowrap block truncate`}>
+                  <span
+                    style={{ fontSize: SUMMARY_FONT_SIZES[iqamahSize] ?? SUMMARY_FONT_SIZES[2] }}
+                    className="font-black font-mono text-white leading-tight whitespace-nowrap block truncate"
+                  >
                     {mounted && prayerTimes && prayerState ? formatDisplayTime(prayerTimes[prayerState.nextPrayer]) : '--:--'}
                   </span>
                 </div>
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-white/15 min-w-0">
                   <span className="text-xs uppercase font-black text-emerald-200 block">Iqamah</span>
-                  <span className={`${IQAMAH_SIZE_LEVELS[iqamahSize] ?? IQAMAH_SIZE_LEVELS[1]} font-black font-mono text-yellow-300 whitespace-nowrap block truncate`}>
+                  <span
+                    style={{ fontSize: SUMMARY_FONT_SIZES[iqamahSize] ?? SUMMARY_FONT_SIZES[2] }}
+                    className="font-black font-mono text-yellow-300 leading-tight whitespace-nowrap block truncate"
+                  >
                     {mounted && prayerTimes && prayerState
                       ? prayerState.nextPrayer !== 'sunrise'
                         ? formatDisplayTime(
@@ -1046,37 +1117,64 @@ export const TVDisplay: React.FC = () => {
               </div>
             </div>
 
-            {/* Text Sizes */}
-            <div className="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-2.5">
-              <div className="text-xs font-bold text-sky-300 uppercase">🔢 Display Text Sizes</div>
+            {/* Number Sizes — 10 Levels (1/10 … 10/10) with Sliders & Buttons */}
+            <div className="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-sky-300 uppercase">🔢 Number Sizes (Extra Large)</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSizeValue('clock', MAX_SIZE_LEVEL);
+                    setSizeValue('countdown', MAX_SIZE_LEVEL);
+                    setSizeValue('prayer', MAX_SIZE_LEVEL);
+                    setSizeValue('iqamah', MAX_SIZE_LEVEL);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-300/50 text-yellow-200 text-[10px] font-black uppercase"
+                >
+                  MAX ALL
+                </button>
+              </div>
               {(
                 [
-                  { label: 'Live Clock', key: 'clock', value: clockSize },
-                  { label: 'Countdown Timer', key: 'countdown', value: countdownSize },
-                  { label: 'Next Call Box', key: 'iqamah', value: iqamahSize },
-                ] as { label: string; key: 'clock' | 'countdown' | 'iqamah'; value: number }[]
+                  { label: '🕐 Live Clock', key: 'clock', value: clockSize },
+                  { label: '⏱️ Countdown Timer', key: 'countdown', value: countdownSize },
+                  { label: '🕌 Prayer Card Times', key: 'prayer', value: prayerSize },
+                  { label: '📋 Next Call Box', key: 'iqamah', value: iqamahSize },
+                ] as { label: string; key: 'clock' | 'countdown' | 'prayer' | 'iqamah'; value: number }[]
               ).map(({ label, key, value }) => (
-                <div key={key} className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-300">{label}</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => changeSize(key, -1)}
-                      disabled={value === 0}
-                      className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white"
-                    >
-                      −
-                    </button>
-                    <span className="w-7 text-center font-mono text-sky-300">{value + 1}/5</span>
-                    <button
-                      type="button"
-                      onClick={() => changeSize(key, 1)}
-                      disabled={value === 4}
-                      className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white"
-                    >
-                      +
-                    </button>
+                <div key={key} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-white">{label}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => changeSize(key, -1)}
+                        disabled={value === 0}
+                        className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white text-base font-black"
+                      >
+                        −
+                      </button>
+                      <span className="w-11 text-center font-mono text-yellow-300 font-black">{value + 1}/10</span>
+                      <button
+                        type="button"
+                        onClick={() => changeSize(key, 1)}
+                        disabled={value === MAX_SIZE_LEVEL}
+                        className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white text-base font-black"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max={MAX_SIZE_LEVEL}
+                    step="1"
+                    value={value}
+                    onChange={(e) => setSizeValue(key, parseInt(e.target.value, 10))}
+                    className="w-full accent-yellow-300 cursor-pointer"
+                    aria-label={`${label} size`}
+                  />
                 </div>
               ))}
             </div>
