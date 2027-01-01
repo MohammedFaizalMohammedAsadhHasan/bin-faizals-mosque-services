@@ -17,16 +17,16 @@ export const SpecialPrayerBanner: React.FC<SpecialPrayerBannerProps> = ({ specia
       {activeItems.map(([key, item]) => (
         <div
           key={key}
-          className="flex-1 flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-4 py-2 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-slate-900/80 rounded-xl border border-sky-400/40"
+          className="flex-1 min-w-0 w-full flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-4 py-2 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-slate-900/80 rounded-xl border border-sky-400/40 overflow-hidden"
         >
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full flex-1">
             <span className="text-2xl shrink-0">🕌</span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className="text-yellow-300 font-black text-sm sm:text-base tracking-wider uppercase block truncate">
                 {item.title}
               </span>
               {item.notes && (
-                <span className="text-xs sm:text-sm text-slate-100 font-medium block truncate">
+                <span className="text-xs sm:text-sm text-slate-100 font-medium block break-words leading-snug">
                   {item.notes}
                 </span>
               )}

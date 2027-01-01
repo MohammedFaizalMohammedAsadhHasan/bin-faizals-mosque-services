@@ -177,15 +177,15 @@ export default function PublicHomePage() {
 
       <main className="relative z-10 p-3 sm:p-5 lg:p-8 max-w-6xl xl:max-w-7xl mx-auto space-y-5 sm:space-y-6">
         {/* Clean, Easy Top Header */}
-        <header className="glass-panel p-4 sm:p-5 rounded-3xl border border-blue-500/30 shadow-2xl flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <header className="glass-panel p-4 sm:p-5 rounded-3xl border border-blue-500/30 shadow-2xl flex flex-col gap-4 overflow-hidden">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full min-w-0">
             {/* Brand */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
               <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 shrink-0">
                 <Building2 className="w-6 h-6" aria-hidden="true" />
               </div>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-100 via-sky-300 to-blue-200 tracking-wide uppercase truncate">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-base sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-100 via-sky-300 to-blue-200 tracking-wide uppercase truncate">
                   {settings.mosqueName}
                 </h1>
                 <p className="text-[11px] sm:text-xs text-sky-400 font-bold uppercase tracking-wider truncate">
@@ -237,8 +237,8 @@ export default function PublicHomePage() {
           )}
 
           {/* Easy Quick Controls Bar: Zone Picker + Language + 12h/24h */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 pt-3 border-t border-white/10">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 pt-3 border-t border-white/10 w-full min-w-0">
+            <div className="flex items-center gap-2 min-w-0 w-full flex-1 overflow-hidden">
               <label htmlFor="home-zone-select" className="text-[11px] font-bold uppercase text-slate-400 shrink-0 inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
                 <span>Zone:</span>
@@ -247,7 +247,7 @@ export default function PublicHomePage() {
                 id="home-zone-select"
                 value={settings.selectedZoneId || 'ZONE4'}
                 onChange={(e) => updateSettings({ selectedZoneId: e.target.value })}
-                className="flex-1 md:max-w-sm px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-sky-300 text-xs font-bold focus:border-sky-400 focus:outline-none cursor-pointer"
+                className="flex-1 min-w-0 w-full max-w-full md:max-w-sm px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-sky-300 text-xs font-bold focus:border-sky-400 focus:outline-none cursor-pointer truncate"
               >
                 {SRI_LANKA_ZONES.map((z) => (
                   <option key={z.id} value={z.id}>
