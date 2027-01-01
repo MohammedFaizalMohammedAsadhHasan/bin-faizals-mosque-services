@@ -66,7 +66,7 @@ export const IqamahModal: React.FC<IqamahModalProps> = ({
         </div>
 
         <h1 className="text-xl xs:text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-wider mb-2 sm:mb-3 uppercase">
-          IQAMATH TIME: STAND FOR PRAYER
+          IQAMAH TIME: STAND FOR PRAYER
         </h1>
 
         <p className="text-sm xs:text-base sm:text-lg md:text-xl text-emerald-100 font-light mb-4 sm:mb-6">
@@ -76,7 +76,7 @@ export const IqamahModal: React.FC<IqamahModalProps> = ({
         {/* Audio Wave Visualizer Indicator */}
         <div className="inline-flex items-center gap-2.5 xs:gap-3 px-4 xs:px-6 sm:px-8 py-2.5 sm:py-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 text-xs xs:text-sm sm:text-base font-semibold mb-4 sm:mb-6 shadow-inner">
           <span className="text-xl sm:text-2xl animate-pulse">🔊</span>
-          <span>{isPlaying ? 'Iqamath Voice Alert Broadcasting...' : 'Iqamath Call Completed'}</span>
+          <span>{isPlaying ? 'Iqamah Voice Alert Broadcasting...' : 'Iqamah Call Completed'}</span>
           {isPlaying && (
             <div className="flex items-center gap-1.5 h-5 ml-1 sm:ml-2">
               <span className="w-1.5 bg-emerald-400 animate-bounce h-3 sm:h-4 rounded-full" />

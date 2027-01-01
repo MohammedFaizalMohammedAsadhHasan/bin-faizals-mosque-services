@@ -1,36 +1,48 @@
-const CACHE_NAME = 'bin-faizal-mosque-v6';
+const CACHE_NAME = 'bin-faizal-mosque-v7';
 const STATIC_ASSETS = [
   '/',
   '/tv',
   '/admin',
   '/manifest.json',
   '/version.json',
-  '/sample-annual-timetable.csv'
+  '/sample-annual-timetable.csv',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/audio/azan-madina.mp3',
+  '/audio/iqamah-alert.mp3',
+  '/images/royal-mosque-1.jpg',
 ];
 
-// Install Event - Pre-cache essential static assets
+// Install Event - Pre-cache essential static assets (including core audio & icon assets)
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    }).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)))
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
 // Activate Event - Clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames
+            .filter((name) => name !== CACHE_NAME)
+            .map((name) => caches.delete(name))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch Event - Stale-While-Revalidate Strategy
+// Fetch Event - Network-first for HTML navigations (prevents stale deploys),
+// stale-while-revalidate for static assets
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -40,7 +52,28 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname === '/version.json') {
-    event.respondWith(fetch(request));
+    event.respondWith(fetch(request, { cache: 'no-store' }));
+    return;
+  }
+
+  const isHtmlNavigation =
+    request.mode === 'navigate' ||
+    request.headers.get('accept')?.includes('text/html');
+
+  if (isHtmlNavigation) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match('/tv') || caches.match('/'))
+        )
+    );
     return;
   }
 
@@ -56,11 +89,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => {
-          if (request.headers.get('accept')?.includes('text/html')) {
-            return caches.match('/tv') || caches.match('/');
-          }
-        });
+        .catch(() => cachedResponse);
 
       return cachedResponse || fetchPromise;
     })
@@ -69,15 +98,11 @@ self.addEventListener('fetch', (event) => {
 
 // Push Notification Event Listener
 self.addEventListener('push', (event) => {
-  let data = { title: "🕌 BIN FAIZAL'S Mosque Alert", body: 'Prayer time update' };
+  let data = { title: "BIN FAIZAL'S Mosque Alert", body: 'Prayer time update' };
   try {
-    if (event.data) {
-      data = event.data.json();
-    }
+    if (event.data) data = event.data.json();
   } catch {
-    if (event.data) {
-      data.body = event.data.text();
-    }
+    if (event.data) data.body = event.data.text();
   }
 
   const options = {
@@ -85,18 +110,16 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192x192.png',
     badge: '/icons/icon-192x192.png',
     vibrate: [200, 100, 200],
-    data: { url: data.url || '/tv' },
+    data: { url: data.url || '/' },
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
 
 // Notification Click Event Listener
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/tv';
+  const targetUrl = event.notification.data?.url || '/';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
@@ -110,16 +133,6 @@ self.addEventListener('notificationclick', (event) => {
       }
     })
   );
-});
-
-// Background Sync Event Listener
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-timetable-data') {
-    event.waitUntil(
-      // Re-sync local cached timetable logs when connection is restored
-      Promise.resolve()
-    );
-  }
 });
 
 // Message Event - Support immediate SW activation on skipWaiting

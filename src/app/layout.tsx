@@ -3,10 +3,11 @@ import './globals.css';
 import { SWRegistration } from '@/components/pwa/SWRegistration';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
+import { NativeInitializer } from '@/components/mobile/NativeInitializer';
 
 export const metadata: Metadata = {
-  title: "BIN FAIZAL'S Mosque Services - Smart TV",
-  description: "Enterprise Digital Mosque Management System, Smart TV & Community PWA",
+  title: "BIN FAIZAL'S Mosque Services - Web, Smart TV & Mobile",
+  description: "Digital Mosque Management, Smart TV Kiosk & iOS/Android Community App",
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -43,6 +44,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#020617] text-slate-100 min-h-screen antialiased font-sans">
+        <NativeInitializer />
         <PWAInstallPrompt />
         {children}
         <OfflineIndicator />

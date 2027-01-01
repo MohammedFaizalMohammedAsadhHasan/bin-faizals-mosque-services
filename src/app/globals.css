@@ -167,7 +167,11 @@ body {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 }
 
-/* Marquee News Ticker - Silky Smooth CSS Animation */
+.bg-radial-vignette {
+  background: radial-gradient(circle at center, transparent 38%, rgba(2, 6, 23, 0.72) 100%);
+}
+
+/* Marquee News Ticker - Silky Smooth Seamless CSS Animation */
 @keyframes ticker {
   0% { transform: translate3d(0%, 0, 0); }
   100% { transform: translate3d(-50%, 0, 0); }
@@ -179,9 +183,10 @@ body {
 }
 
 .animate-ticker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
-  animation: ticker 55s linear infinite;
+  animation: ticker 42s linear infinite;
   will-change: transform;
 }
 

@@ -34,10 +34,16 @@ export const BackgroundMedia: React.FC<BackgroundMediaProps> = ({ settings }) =>
   const overlayOpacityDecimal = (settings.overlayOpacity ?? 55) / 100;
   const blurStyle = settings.blurPx > 0 ? { filter: `blur(${settings.blurPx}px)` } : {};
 
+  const safeUrl = (url: string) => {
+    const trimmed = (url || '').trim();
+    if (!trimmed.startsWith('/') && !/^https?:\/\//i.test(trimmed)) return '';
+    return trimmed.replace(/["'()\\]/g, (ch) => encodeURIComponent(ch));
+  };
+
   return (
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-slate-950">
       {/* Media Layer */}
-      {settings.type === 'video' && settings.videoUrl ? (
+      {settings.type === 'video' && safeUrl(settings.videoUrl) ? (
         <video
           autoPlay
           loop
@@ -45,22 +51,26 @@ export const BackgroundMedia: React.FC<BackgroundMediaProps> = ({ settings }) =>
           playsInline
           className="absolute inset-0 w-full h-full object-cover scale-105 transition-all duration-700"
           style={blurStyle}
-          src={settings.videoUrl}
+          src={safeUrl(settings.videoUrl)}
         />
       ) : (
         <div className="absolute inset-0 w-full h-full">
-          {slides.map((imgUrl, idx) => (
-            <div
-              key={imgUrl + idx}
-              className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out scale-105 transform ${
-                idx === safeIndex ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{
-                backgroundImage: `url('${imgUrl}')`,
-                ...blurStyle,
-              }}
-            />
-          ))}
+          {slides.map((imgUrl, idx) => {
+            const valid = safeUrl(imgUrl);
+            if (!valid) return null;
+            return (
+              <div
+                key={valid + idx}
+                className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out scale-105 transform ${
+                  idx === safeIndex ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{
+                  backgroundImage: `url("${valid}")`,
+                  ...blurStyle,
+                }}
+              />
+            );
+          })}
         </div>
       )}
 

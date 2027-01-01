@@ -22,10 +22,15 @@ interface Particle {
   points?: number; // For 4-point sparkling stars
 }
 
-export const AmbientBubbles: React.FC = () => {
+interface AmbientBubblesProps {
+  disabled?: boolean;
+}
+
+export const AmbientBubbles: React.FC<AmbientBubblesProps> = ({ disabled = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (disabled) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -59,10 +64,14 @@ export const AmbientBubbles: React.FC = () => {
     window.addEventListener('mousemove', handleMouseMove);
 
     const particles: Particle[] = [];
-    // Device-adaptive particle density: lightweight on mobile, rich on desktop & 4K TVs
+    // Device-adaptive particle density: lighter on mobile & budget Smart TV boxes
     const isMobile = window.innerWidth < 640;
     const isTablet = window.innerWidth >= 640 && window.innerWidth < 1280;
-    const totalCount = isMobile ? 45 : isTablet ? 75 : 120;
+    const isLowPower =
+      typeof navigator !== 'undefined' &&
+      ((navigator.hardwareConcurrency || 4) <= 4 ||
+        ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) <= 4);
+    const totalCount = isLowPower ? 28 : isMobile ? 35 : isTablet ? 55 : 75;
 
     // Royal Blue & Celestial Color Palettes
     const colorPalettes = [
@@ -240,17 +249,29 @@ export const AmbientBubbles: React.FC = () => {
         }
       });
 
-      animationFrameId = requestAnimationFrame(render);
+      animationFrameId = requestAnimationFrame(throttledLoop);
     };
 
-    render();
+    let lastFrameTime = 0;
+    const frameInterval = 1000 / 30;
+    const throttledLoop = (nowTime: number) => {
+      if (nowTime - lastFrameTime >= frameInterval) {
+        lastFrameTime = nowTime;
+        render();
+      } else {
+        animationFrameId = requestAnimationFrame(throttledLoop);
+      }
+    };
+    animationFrameId = requestAnimationFrame(throttledLoop);
 
     return () => {
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(animationFrameId);
     };
-  }, []);
+  }, [disabled]);
+
+  if (disabled) return null;
 
   return (
     <canvas

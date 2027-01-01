@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 export const OfflineIndicator: React.FC = () => {
+  const pathname = usePathname();
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export const OfflineIndicator: React.FC = () => {
     };
   }, []);
 
-  if (!isOffline) return null;
+  if (!isOffline || pathname?.startsWith('/tv')) return null;
 
   return (
     <div className="fixed bottom-20 sm:bottom-4 left-3 xs:left-4 z-50 flex items-center gap-2 bg-blue-950/95 border border-blue-500/40 text-blue-200 px-3.5 py-2 xs:px-4 xs:py-2.5 rounded-xl shadow-2xl backdrop-blur-md text-xs font-bold animate-pulse max-w-[calc(100vw-1.5rem)]">

@@ -48,7 +48,7 @@ export const TRANSLATIONS: Record<CanonicalLanguageCode, Record<string, string>>
     next: "Next",
     now: "Now",
     azan: "Azan",
-    iqamah: "Iqamath",
+    iqamah: "Iqamah",
     countdownTo: "Countdown to",
     passedIqamah: "Prayer in Progress",
     contact: "Contact Us",

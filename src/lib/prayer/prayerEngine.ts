@@ -236,7 +236,13 @@ export async function resolvePrayerTimesAsync(
   }
 
   if (!base) {
-    base = calculateAstronomicalPrayerTimes(now);
+    const lat = Number(settings?.weather?.latitude);
+    const lng = Number(settings?.weather?.longitude);
+    const coords =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : undefined;
+    base = calculateAstronomicalPrayerTimes(now, coords);
   }
 
   return applyPrayerSettings(base, settings);
@@ -328,7 +334,8 @@ export function resolvePrayerState(
     const iqMins = parseTimeToMinutes(iqInfo.time24);
     if (iqMins !== null) {
       const iqStartSec = iqMins * 60;
-      const sinceIqamah = nowSeconds - iqStartSec;
+      let sinceIqamah = nowSeconds - iqStartSec;
+      if (sinceIqamah < -43200) sinceIqamah += 86400;
       if (sinceIqamah >= 0 && sinceIqamah < 600) {
         isIqamahActive = true;
         activeIqamahPrayer = key;

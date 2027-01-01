@@ -47,20 +47,26 @@ function getJulianDate(date: Date): number {
   );
 }
 
+const normalizeDegrees = (deg: number) => ((deg % 360) + 360) % 360;
+const normalizeHours = (hrs: number) => ((hrs % 24) + 24) % 24;
+
 /**
  * Computes Solar Declination & Equation of Time
  */
 function getSunPosition(jd: number) {
   const D = jd - 2451545.0;
-  const g = 357.529 + 0.98560028 * D; // Mean anomaly
-  const q = 280.459 + 0.98564736 * D; // Mean longitude
-  const L = q + 1.915 * dSin(g) + 0.02 * dSin(2 * g); // Ecliptic longitude
+  const g = normalizeDegrees(357.529 + 0.98560028 * D); // Mean anomaly
+  const q = normalizeDegrees(280.459 + 0.98564736 * D); // Mean longitude
+  const L = normalizeDegrees(q + 1.915 * dSin(g) + 0.02 * dSin(2 * g)); // Ecliptic longitude
 
   const e = 23.439 - 0.00000036 * D; // Obliquity of ecliptic
-  const RA = r2d(Math.atan2(dCos(e) * dSin(L), dCos(L))) / 15.0;
+  const RA = normalizeHours(r2d(Math.atan2(dCos(e) * dSin(L), dCos(L))) / 15.0);
 
   const declination = dArcSin(dSin(e) * dSin(L));
-  const equationOfTime = q / 15.0 - (RA < 0 ? RA + 24 : RA);
+  // Wrap Equation of Time into [-12, 12] hours to handle vernal equinox wrap
+  let equationOfTime = q / 15.0 - RA;
+  if (equationOfTime > 12) equationOfTime -= 24;
+  if (equationOfTime < -12) equationOfTime += 24;
 
   return { declination, equationOfTime };
 }
@@ -69,15 +75,10 @@ function getSunPosition(jd: number) {
  * Format decimal hours to HH:mm (24-hour string)
  */
 function formatDecimalHours(hours: number): string {
-  if (isNaN(hours)) return '00:00';
-  let h = Math.floor(hours);
-  let m = Math.floor((hours - h) * 60);
-
-  if (m >= 60) {
-    h += 1;
-    m -= 60;
-  }
-  h = (h + 24) % 24;
+  if (!Number.isFinite(hours)) return '00:00';
+  const totalMinutes = Math.round(normalizeHours(hours) * 60) % 1440;
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
 
   return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
 }
@@ -87,10 +88,13 @@ function formatDecimalHours(hours: number): string {
  */
 export function calculateAstronomicalPrayerTimes(
   date: Date = new Date(),
-  coords: LocationCoords = { latitude: 6.9271, longitude: 79.8612 } // Default Mosque Coords
+  coords: LocationCoords = { latitude: 6.9271, longitude: 79.8612 } // Default Colombo Coords
 ): PrayerTimes {
-  const { latitude, longitude } = coords;
-  const timeZoneOffset = -(date.getTimezoneOffset() / 60);
+  const { latitude, longitude, timeZoneOffsetHours } = coords;
+  const timeZoneOffset =
+    typeof timeZoneOffsetHours === 'number' && Number.isFinite(timeZoneOffsetHours)
+      ? timeZoneOffsetHours
+      : -(date.getTimezoneOffset() / 60);
 
   const jd = getJulianDate(date);
   const { declination, equationOfTime } = getSunPosition(jd);
@@ -112,7 +116,11 @@ export function calculateAstronomicalPrayerTimes(
 
   // Asr Time Calculation (Standard Shafi'i/Hanbali/Maliki: shadow ratio = 1)
   const asrAngle = dArcCot(1 + dTan(Math.abs(latitude - declination)));
-  const asrTime = dhuhrTime + dArcCos((dSin(asrAngle) - dSin(latitude) * dSin(declination)) / (dCos(latitude) * dCos(declination))) / 15.0;
+  const asrCosH =
+    (dSin(asrAngle) - dSin(latitude) * dSin(declination)) /
+    (dCos(latitude) * dCos(declination));
+  const asrTime =
+    asrCosH > 1 || asrCosH < -1 ? dhuhrTime + 3 : dhuhrTime + dArcCos(asrCosH) / 15.0;
 
   // MWL Angles: Fajr 18°, Isha 18°
   const fajrTime = computeAngleTime(18, 'am');

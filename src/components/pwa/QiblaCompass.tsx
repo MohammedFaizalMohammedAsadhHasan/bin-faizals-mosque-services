@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { calculateQiblaBearing } from '@/lib/prayer/prayerEngine';
+import { getCurrentCoords, triggerLightHaptic } from '@/lib/mobile/nativeBridge';
 
 interface QiblaCompassProps {
   defaultLat?: number;
@@ -47,27 +48,21 @@ export const QiblaCompass: React.FC<QiblaCompassProps> = ({
     };
   }, [compassActive]);
 
-  const handleUseMyLocation = useCallback(() => {
-    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
-      setStatusMsg('Location not supported on this browser.');
-      return;
-    }
+  const handleUseMyLocation = useCallback(async () => {
     setLocating(true);
     setStatusMsg('');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const nextBearing = calculateQiblaBearing(pos.coords.latitude, pos.coords.longitude);
-        setBearing(nextBearing);
-        setCityLabel(`${pos.coords.latitude.toFixed(2)}°N, ${pos.coords.longitude.toFixed(2)}°E`);
-        setLocating(false);
-        setStatusMsg('Qibla updated for your current location.');
-      },
-      () => {
-        setLocating(false);
-        setStatusMsg('Location permission denied — showing mosque default.');
-      },
-      { timeout: 6000, enableHighAccuracy: true }
-    );
+    try {
+      const { latitude, longitude } = await getCurrentCoords();
+      const nextBearing = calculateQiblaBearing(latitude, longitude);
+      setBearing(nextBearing);
+      setCityLabel(`${latitude.toFixed(2)}°N, ${longitude.toFixed(2)}°E`);
+      await triggerLightHaptic();
+      setStatusMsg('Qibla updated for your current location.');
+    } catch {
+      setStatusMsg('Location permission denied — showing mosque default.');
+    } finally {
+      setLocating(false);
+    }
   }, []);
 
   const handleEnableCompass = async () => {

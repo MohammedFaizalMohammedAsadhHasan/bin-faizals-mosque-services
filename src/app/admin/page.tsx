@@ -31,7 +31,6 @@ type TabId = 'general' | 'prayer' | 'audio' | 'display' | 'special';
 const PRESET_AUDIO = [
   { label: 'Madinah Azan', path: '/audio/azan-madina.mp3' },
   { label: 'Makkah Azan', path: '/audio/azan-makkah.mp3' },
-  { label: 'Short Azan', path: '/audio/azan-shorts.mp3' },
 ];
 
 const PRESET_BACKGROUNDS = [

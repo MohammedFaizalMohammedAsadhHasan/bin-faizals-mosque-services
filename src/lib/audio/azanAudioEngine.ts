@@ -4,8 +4,37 @@ let currentAudioInstance: HTMLAudioElement | null = null;
 let audioContextInstance: AudioContext | null = null;
 let isAudioGloballyUnlocked = false;
 
+const ALERT_STORAGE_KEY = 'bin_faizal_triggered_alerts_v1';
+
 // Set to track events that have already triggered today (format: "prayerKey-eventType-YYYY-MM-DD")
 const triggeredPrayerEvents = new Set<string>();
+let alertsHydrated = false;
+
+function hydrateTriggeredAlerts(): void {
+  if (alertsHydrated || typeof window === 'undefined') return;
+  alertsHydrated = true;
+  try {
+    const raw = localStorage.getItem(ALERT_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      for (const item of parsed) {
+        if (typeof item === 'string') triggeredPrayerEvents.add(item);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function persistTriggeredAlerts(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ALERT_STORAGE_KEY, JSON.stringify(Array.from(triggeredPrayerEvents)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 /**
  * Returns true if audio context has been successfully unlocked via user gesture
@@ -21,7 +50,8 @@ export async function unlockAudioContext(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
   try {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioContextClass) {
       if (!audioContextInstance) {
         audioContextInstance = new AudioContextClass();
@@ -56,6 +86,7 @@ if (typeof window !== 'undefined') {
  * Checks if a specific prayer voice alert has already been played today
  */
 export function hasPrayerAlertTriggered(eventId: string): boolean {
+  hydrateTriggeredAlerts();
   return triggeredPrayerEvents.has(eventId);
 }
 
@@ -63,18 +94,24 @@ export function hasPrayerAlertTriggered(eventId: string): boolean {
  * Marks a prayer voice alert as played for today
  */
 export function markPrayerAlertTriggered(eventId: string): void {
+  hydrateTriggeredAlerts();
   triggeredPrayerEvents.add(eventId);
+  persistTriggeredAlerts();
 }
 
 /**
  * Clears old triggers (called at midnight)
  */
 export function clearOldPrayerAlerts(currentDateStr: string): void {
+  hydrateTriggeredAlerts();
+  let changed = false;
   for (const key of Array.from(triggeredPrayerEvents)) {
     if (!key.endsWith(currentDateStr)) {
       triggeredPrayerEvents.delete(key);
+      changed = true;
     }
   }
+  if (changed) persistTriggeredAlerts();
 }
 
 /**
@@ -83,9 +120,11 @@ export function clearOldPrayerAlerts(currentDateStr: string): void {
 export function playChimeFallback(volume: number = 1.0): void {
   if (typeof window === 'undefined') return;
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = audioContextInstance || new AudioCtx();
+    if (ctx.state === 'suspended') return;
     const now = ctx.currentTime;
     const gainNode = ctx.createGain();
     gainNode.gain.setValueAtTime(Math.max(0.1, Math.min(1.0, volume)) * 0.4, now);
@@ -106,20 +145,19 @@ export function playChimeFallback(volume: number = 1.0): void {
   }
 }
 
-/**
- * Plays Azan voice alert audio
- */
-export function playAzanAudio(audioUrl: string = '/audio/azan-madina.mp3', volume: number = 1.0, onEnded?: () => void): HTMLAudioElement | null {
+function playManagedAudio(
+  audioUrl: string,
+  fallbackUrl: string,
+  volume: number = 1.0,
+  label: string,
+  onEnded?: () => void
+): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
 
   try {
-    if (currentAudioInstance) {
-      currentAudioInstance.pause();
-      currentAudioInstance.currentTime = 0;
-      currentAudioInstance = null;
-    }
+    stopAzanAudio();
 
-    const resolvedUrl = audioUrl && audioUrl.trim() !== '' ? audioUrl : '/audio/azan-madina.mp3';
+    const resolvedUrl = audioUrl && audioUrl.trim() !== '' ? audioUrl : fallbackUrl;
     const audio = new Audio(resolvedUrl);
     audio.volume = Math.max(0, Math.min(1, volume));
 
@@ -129,75 +167,63 @@ export function playAzanAudio(audioUrl: string = '/audio/azan-madina.mp3', volum
     };
 
     audio.onerror = (e) => {
-      console.warn('Azan audio playback issue, triggering tone chime:', e);
+      console.warn(`${label} audio playback issue, triggering tone chime:`, e);
       playChimeFallback(volume);
       currentAudioInstance = null;
       if (onEnded) onEnded();
     };
 
-    audio.play().then(() => {
-      isAudioGloballyUnlocked = true;
-    }).catch((err) => {
-      console.warn('Autoplay prevented or network error on Azan audio:', err);
-      playChimeFallback(volume);
-    });
+    audio
+      .play()
+      .then(() => {
+        isAudioGloballyUnlocked = true;
+      })
+      .catch((err: unknown) => {
+        const errName = (err as { name?: string })?.name;
+        if (errName === 'NotAllowedError') {
+          isAudioGloballyUnlocked = false;
+          console.warn(`${label} autoplay blocked by browser policy — awaiting user gesture.`);
+          if (onEnded) onEnded();
+          return;
+        }
+        console.warn(`Network/decode error on ${label} audio:`, err);
+        playChimeFallback(volume);
+        if (onEnded) onEnded();
+      });
 
     currentAudioInstance = audio;
     return audio;
   } catch (err) {
-    console.error('Failed to trigger Azan audio:', err);
+    console.error(`Failed to trigger ${label} audio:`, err);
     playChimeFallback(volume);
     return null;
   }
+}
+
+/**
+ * Plays Azan voice alert audio
+ */
+export function playAzanAudio(
+  audioUrl: string = '/audio/azan-madina.mp3',
+  volume: number = 1.0,
+  onEnded?: () => void
+): HTMLAudioElement | null {
+  return playManagedAudio(audioUrl, '/audio/azan-madina.mp3', volume, 'Azan', onEnded);
 }
 
 /**
  * Plays Iqamah voice alert audio
  */
-export function playIqamahAudio(audioUrl: string = '/audio/iqamah-alert.mp3', volume: number = 1.0, onEnded?: () => void): HTMLAudioElement | null {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    if (currentAudioInstance) {
-      currentAudioInstance.pause();
-      currentAudioInstance.currentTime = 0;
-      currentAudioInstance = null;
-    }
-
-    const resolvedUrl = audioUrl && audioUrl.trim() !== '' ? audioUrl : '/audio/iqamah-alert.mp3';
-    const audio = new Audio(resolvedUrl);
-    audio.volume = Math.max(0, Math.min(1, volume));
-
-    audio.onended = () => {
-      currentAudioInstance = null;
-      if (onEnded) onEnded();
-    };
-
-    audio.onerror = (e) => {
-      console.warn('Iqamah audio playback issue, triggering tone chime:', e);
-      playChimeFallback(volume);
-      currentAudioInstance = null;
-      if (onEnded) onEnded();
-    };
-
-    audio.play().then(() => {
-      isAudioGloballyUnlocked = true;
-    }).catch((err) => {
-      console.warn('Autoplay prevented on Iqamah audio:', err);
-      playChimeFallback(volume);
-    });
-
-    currentAudioInstance = audio;
-    return audio;
-  } catch (err) {
-    console.error('Failed to trigger Iqamah audio:', err);
-    playChimeFallback(volume);
-    return null;
-  }
+export function playIqamahAudio(
+  audioUrl: string = '/audio/iqamah-alert.mp3',
+  volume: number = 1.0,
+  onEnded?: () => void
+): HTMLAudioElement | null {
+  return playManagedAudio(audioUrl, '/audio/iqamah-alert.mp3', volume, 'Iqamah', onEnded);
 }
 
 /**
- * Stops any currently playing Azan or Iqamath audio
+ * Stops any currently playing Azan or Iqamah audio
  */
 export function stopAzanAudio(): void {
   if (currentAudioInstance) {

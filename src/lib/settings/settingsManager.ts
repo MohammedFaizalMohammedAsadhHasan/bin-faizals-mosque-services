@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { LanguageCode } from '@/lib/i18n/i18n';
 
 export interface ContactInfo {
@@ -156,6 +157,8 @@ export interface TVSettings {
   fontColorTheme?: string;
   arabicNumerals?: boolean;
   numeralSystem?: NumeralSystem;
+  kioskPerformanceMode?: boolean;
+  mobileNotificationsEnabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: TVSettings = {
@@ -229,10 +232,12 @@ export const DEFAULT_SETTINGS: TVSettings = {
   },
   fontColorCycleSeconds: 8,
   fontColorTheme: 'royal-cycle',
+  kioskPerformanceMode: false,
+  mobileNotificationsEnabled: true,
   announcements: [
     "Welcome to BIN FAIZAL'S Mosque Smart TV",
-    "📵Please turn off or silence your mobile phones inside the Mosque.",
-    "🤲 May Allah accept all our prayers and ibadah"
+    "Please turn off or silence your mobile phones inside the Mosque.",
+    "May Allah accept all our prayers and ibadah"
   ],
   specialPrayers: {
     jummah: {
@@ -321,23 +326,25 @@ export function getTVSettings(): TVSettings {
     announcements = announcements
       .filter((a: unknown): a is string => typeof a === 'string' && a.trim().length > 0)
       .map((a: string) => {
-        let str = a.replace(/^📢\s*/, '');
+        let str = a.replace(/^📢\s*/, '').replace(/^📵\s*/, '📵 ');
         if (str.includes('inside the prayer hall')) {
-          str = "📵Please turn off or silence your mobile phones inside the Mosque.";
+          str = 'Please turn off or silence your mobile phones inside the Mosque.';
         }
         return str;
       });
     if (announcements.length === 0) announcements = DEFAULT_SETTINGS.announcements;
 
     const rawAudio = parsed.azanAudio || {};
+    const normalizeAudio = (val?: string) =>
+      !val || val.includes('mixkit') || val.includes('azan-shorts') ? '/audio/azan-madina.mp3' : val;
     const sanitizedAudio: AzanAudioSettings = {
       ...DEFAULT_SETTINGS.azanAudio,
       ...rawAudio,
-      fajrAudio: (!rawAudio.fajrAudio || rawAudio.fajrAudio.includes('mixkit')) ? '/audio/azan-madina.mp3' : rawAudio.fajrAudio,
-      dhuhrAudio: (!rawAudio.dhuhrAudio || rawAudio.dhuhrAudio.includes('mixkit')) ? '/audio/azan-madina.mp3' : rawAudio.dhuhrAudio,
-      asrAudio: (!rawAudio.asrAudio || rawAudio.asrAudio.includes('mixkit')) ? '/audio/azan-madina.mp3' : rawAudio.asrAudio,
-      maghribAudio: (!rawAudio.maghribAudio || rawAudio.maghribAudio.includes('mixkit')) ? '/audio/azan-madina.mp3' : rawAudio.maghribAudio,
-      ishaAudio: (!rawAudio.ishaAudio || rawAudio.ishaAudio.includes('mixkit')) ? '/audio/azan-madina.mp3' : rawAudio.ishaAudio,
+      fajrAudio: normalizeAudio(rawAudio.fajrAudio),
+      dhuhrAudio: normalizeAudio(rawAudio.dhuhrAudio),
+      asrAudio: normalizeAudio(rawAudio.asrAudio),
+      maghribAudio: normalizeAudio(rawAudio.maghribAudio),
+      ishaAudio: normalizeAudio(rawAudio.ishaAudio),
       iqamahAudio: (!rawAudio.iqamahAudio || rawAudio.iqamahAudio.includes('mixkit')) ? '/audio/iqamah-alert.mp3' : rawAudio.iqamahAudio,
       azanAlertEnabled: rawAudio.azanAlertEnabled !== false,
       iqamahAlertEnabled: rawAudio.iqamahAlertEnabled !== false,
@@ -418,6 +425,7 @@ export function resetTVSettings(): TVSettings {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem('tv_clockSize');
       localStorage.removeItem('tv_countdownSize');
+      localStorage.removeItem('tv_prayerSize');
       localStorage.removeItem('tv_iqamahSize');
       broadcastSettingsChange();
     } catch {
@@ -432,11 +440,44 @@ export function exportTVSettingsJSON(settings?: TVSettings): string {
   return JSON.stringify(payload, null, 2);
 }
 
+const safeMediaUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => val === '' || val.startsWith('/') || /^https?:\/\//i.test(val),
+    'URL must be a local path or http(s) URL'
+  );
+
+const settingsImportSchema = z
+  .object({
+    language: z.enum(['en', 'ar', 'ta', 'si', 'EN', 'AR', 'TA', 'SI']).optional(),
+    selectedZoneId: z.string().max(20).optional(),
+    hijriDayOffset: z.number().min(-3).max(3).optional(),
+    time24Format: z.boolean().optional(),
+    showSunrise: z.boolean().optional(),
+    mosqueName: z.string().max(120).optional(),
+    fontColorCycleSeconds: z.number().min(0).max(3600).optional(),
+    fontColorTheme: z.string().max(40).optional(),
+    kioskPerformanceMode: z.boolean().optional(),
+    mobileNotificationsEnabled: z.boolean().optional(),
+    announcements: z.array(z.string().max(500)).max(50).optional(),
+    background: z
+      .object({
+        type: z.enum(['slideshow', 'video', 'single']).optional(),
+        slides: z.array(safeMediaUrlSchema).max(20).optional(),
+        videoUrl: safeMediaUrlSchema.optional(),
+        slideIntervalSeconds: z.number().min(3).max(300).optional(),
+        blurPx: z.number().min(0).max(40).optional(),
+        overlayOpacity: z.number().min(0).max(100).optional(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough();
+
 export function importTVSettingsJSON(jsonString: string): TVSettings {
-  const parsed = JSON.parse(jsonString);
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Invalid settings backup file.');
-  }
+  const raw = JSON.parse(jsonString);
+  const parsed = settingsImportSchema.parse(raw) as Partial<TVSettings>;
   const merged: TVSettings = {
     ...DEFAULT_SETTINGS,
     ...parsed,
@@ -447,7 +488,14 @@ export function importTVSettingsJSON(jsonString: string): TVSettings {
     customIqamahTimes: { ...DEFAULT_SETTINGS.customIqamahTimes, ...parsed.customIqamahTimes },
     azanAudio: { ...DEFAULT_SETTINGS.azanAudio, ...parsed.azanAudio },
     weather: { ...DEFAULT_SETTINGS.weather, ...parsed.weather },
-    background: { ...DEFAULT_SETTINGS.background, ...parsed.background },
+    background: {
+      ...DEFAULT_SETTINGS.background,
+      ...parsed.background,
+      slides:
+        Array.isArray(parsed.background?.slides) && parsed.background.slides.length > 0
+          ? parsed.background.slides.filter(Boolean)
+          : DEFAULT_SETTINGS.background.slides,
+    },
     specialPrayers: {
       jummah: { ...DEFAULT_SETTINGS.specialPrayers.jummah, ...parsed.specialPrayers?.jummah },
       taraweeh: { ...DEFAULT_SETTINGS.specialPrayers.taraweeh, ...parsed.specialPrayers?.taraweeh },
