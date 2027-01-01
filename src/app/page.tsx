@@ -459,7 +459,7 @@ export default function PublicHomePage() {
                   </div>
 
                   {iq ? (
-                    <div className="bg-slate-950/92 rounded-xl px-2.5 py-2 border border-white/20 flex items-center justify-between gap-2 min-w-0">
+                    <div className="bg-slate-950/90 rounded-xl px-2.5 py-2 border border-white/20 flex items-center justify-between gap-2 min-w-0">
                       <div className="min-w-0">
                         <span className="text-[10px] font-black uppercase text-slate-200 block leading-tight">
                           {getTranslation(currentLang, 'iqamah')}

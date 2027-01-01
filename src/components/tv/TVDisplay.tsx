@@ -888,7 +888,7 @@ export const TVDisplay: React.FC = () => {
             </div>
 
             {/* Next Prayer & Audio Status — natural height so boxes and shortcut bar never collide */}
-            <div className="p-2.5 xl:p-4 rounded-2xl bg-slate-950/92 border border-white/20 flex flex-col gap-1.5 xl:gap-2 shrink-0 shadow-xl">
+            <div className="p-2.5 xl:p-4 rounded-2xl bg-slate-950/90 border border-white/20 flex flex-col gap-1.5 xl:gap-2 shrink-0 shadow-xl">
               <div className="flex justify-between items-center text-[11px] xl:text-xs font-black uppercase tracking-wider text-white border-b border-white/15 pb-1 gap-2">
                 <span className="inline-flex items-center gap-1.5 truncate">
                   <Clock className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
@@ -996,7 +996,7 @@ export const TVDisplay: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={t('silentPhoneAlert')}
-          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-2xl flex flex-col items-center justify-center text-center p-8"
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-2xl flex flex-col items-center justify-center text-center p-8"
         >
           <div className="w-24 h-24 rounded-full bg-red-500/20 border-4 border-red-500/60 flex items-center justify-center text-red-300 mb-5 animate-pulse">
             <PhoneOff className="w-12 h-12" aria-hidden="true" />

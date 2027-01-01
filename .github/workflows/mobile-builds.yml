@@ -7,7 +7,7 @@ on:
       - 'v*'
 
 jobs:
-  android-debug-apk:
+  android-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -30,17 +30,50 @@ jobs:
           npm ci
           npm run cap:sync
 
+      - name: Make Gradle wrapper executable
+        working-directory: android
+        run: chmod +x gradlew
+
       - name: Build Android Debug APK
         working-directory: android
         run: ./gradlew assembleDebug
 
-      - name: Upload Android APK artifact
+      - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: bin-faizal-mosque-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-  ios-unsigned-build:
+      - name: Check Play Store Signing Secret
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Signed Play Store AAB (when configured)
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease
+
+      - name: Upload Signed Android App Bundle (.aab)
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-faizal-mosque-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+  ios-build-check:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -57,7 +90,7 @@ jobs:
           npm ci
           npm run cap:sync
 
-      - name: Build iOS App (unsigned simulator/archive check)
+      - name: Install CocoaPods & verify iOS Release build (unsigned)
         working-directory: ios/App
         run: |
           pod install
