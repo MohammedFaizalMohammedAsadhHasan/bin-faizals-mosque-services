@@ -13,11 +13,11 @@ export const SpecialPrayerBanner: React.FC<SpecialPrayerBannerProps> = ({ specia
   if (activeItems.length === 0) return null;
 
   return (
-    <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-4 items-stretch justify-between p-3 sm:p-4 rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-sky-400/40 shadow-xl mb-1 text-white">
+    <div className="flex flex-col sm:flex-row flex-wrap gap-2 sm:gap-3 items-stretch justify-between p-2 xl:p-3 rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-sky-400/40 shadow-xl mb-0.5 text-white shrink-0">
       {activeItems.map(([key, item]) => (
         <div
           key={key}
-          className="flex-1 min-w-0 w-full flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-4 py-2 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-slate-900/80 rounded-xl border border-sky-400/40 overflow-hidden"
+          className="flex-1 min-w-0 w-full flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2 sm:gap-3 px-3 py-1.5 xl:py-2 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-slate-900/80 rounded-xl border border-sky-400/40 overflow-hidden"
         >
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full flex-1">
             <span className="text-2xl shrink-0">🕌</span>

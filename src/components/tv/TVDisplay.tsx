@@ -865,9 +865,9 @@ export const TVDisplay: React.FC = () => {
           {/* Right Column: Hero Countdown + Next Call + Hadith (zero overlap/clipping at 720p) */}
           <div className="col-span-1 lg:col-span-4 h-auto lg:h-full min-h-0 flex flex-col gap-2 xl:gap-3">
             {/* Hero Countdown */}
-            <div className="glass-card-hero px-3.5 py-2.5 sm:p-3 xl:p-5 rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden border-2 border-sky-400/60 shadow-2xl flex-1 min-h-0">
+            <div className="glass-card-hero px-3 py-2 xl:p-5 rounded-2xl flex flex-col items-center justify-center text-center relative overflow-hidden border-2 border-sky-400/60 shadow-2xl flex-1 min-h-[112px]">
               <div className={`absolute top-0 left-0 w-full h-1 ${activeFontTheme.cardActiveGlow}`} />
-              <span className="text-[11px] xl:text-xs 2xl:text-sm font-black tracking-widest uppercase px-3 py-0.5 rounded-full border border-sky-300/60 bg-slate-950/90 text-white mb-1">
+              <span className="text-[10px] xl:text-xs 2xl:text-sm font-black tracking-widest uppercase px-3 py-0.5 rounded-full border border-sky-300/60 bg-slate-950/90 text-white mb-1">
                 {mounted && prayerState
                   ? `${t('countdownTo')} ${t(prayerState.nextPrayer).toUpperCase()}`
                   : `${t('countdownTo')} ---`}
@@ -879,7 +879,7 @@ export const TVDisplay: React.FC = () => {
               >
                 {mounted && prayerState ? formatCountdown(prayerState.timeRemainingSeconds) : '00:00:00'}
               </div>
-              <div className="w-full bg-slate-950/90 rounded-full h-2 mt-2 overflow-hidden border border-white/20 p-0.5 shrink-0">
+              <div className="w-full bg-slate-950/90 rounded-full h-2 mt-1.5 xl:mt-2.5 overflow-hidden border border-white/20 p-0.5 shrink-0">
                 <div
                   className={`h-full rounded-full transition-all duration-1000 ${activeFontTheme.cardActiveGlow}`}
                   style={{ width: `${mounted && prayerState ? Math.max(3, prayerState.progressPercent) : 3}%` }}
@@ -888,8 +888,8 @@ export const TVDisplay: React.FC = () => {
             </div>
 
             {/* Next Prayer & Audio Status — natural height so boxes and shortcut bar never collide */}
-            <div className="p-2.5 sm:p-3 xl:p-4 rounded-2xl bg-slate-950/92 border border-white/20 flex flex-col gap-2 shrink-0 shadow-xl">
-              <div className="flex justify-between items-center text-[11px] xl:text-xs font-black uppercase tracking-wider text-white border-b border-white/15 pb-1.5 gap-2">
+            <div className="p-2.5 xl:p-4 rounded-2xl bg-slate-950/92 border border-white/20 flex flex-col gap-1.5 xl:gap-2 shrink-0 shadow-xl">
+              <div className="flex justify-between items-center text-[11px] xl:text-xs font-black uppercase tracking-wider text-white border-b border-white/15 pb-1 gap-2">
                 <span className="inline-flex items-center gap-1.5 truncate">
                   <Clock className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
                   <span>Next Call</span>
@@ -906,8 +906,8 @@ export const TVDisplay: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div className="bg-slate-900 px-2.5 py-2 xl:p-2.5 rounded-xl border border-white/15 min-w-0">
-                  <span className="text-[10px] xl:text-xs uppercase font-black text-sky-200 block leading-tight mb-0.5">
+                <div className="bg-slate-900 px-2.5 py-1.5 xl:p-2.5 rounded-xl border border-white/15 min-w-0">
+                  <span className="text-[10px] xl:text-xs uppercase font-black text-sky-200 block leading-tight">
                     {t('azan')}
                   </span>
                   <span
@@ -918,8 +918,8 @@ export const TVDisplay: React.FC = () => {
                     {mounted && prayerTimes && prayerState ? formatDisplayTime(prayerTimes[prayerState.nextPrayer]) : '--:--'}
                   </span>
                 </div>
-                <div className="bg-slate-900 px-2.5 py-2 xl:p-2.5 rounded-xl border border-white/15 min-w-0">
-                  <span className="text-[10px] xl:text-xs uppercase font-black text-emerald-200 block leading-tight mb-0.5">
+                <div className="bg-slate-900 px-2.5 py-1.5 xl:p-2.5 rounded-xl border border-white/15 min-w-0">
+                  <span className="text-[10px] xl:text-xs uppercase font-black text-emerald-200 block leading-tight">
                     {t('iqamah')}
                   </span>
                   <span
@@ -938,7 +938,7 @@ export const TVDisplay: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10 text-[10px] xl:text-xs">
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px] xl:text-xs">
                 <span className="text-slate-300 font-semibold truncate">S / 0 Settings • F Fullscreen • M Mute</span>
                 <button
                   type="button"
@@ -954,9 +954,9 @@ export const TVDisplay: React.FC = () => {
               </div>
             </div>
 
-            {/* Hadith / Inspiration Slide */}
-            <div className="glass-panel p-2.5 sm:p-3 xl:p-4 rounded-2xl flex flex-col justify-between shrink-0 lg:flex-[0.78] min-h-0 border border-white/20 shadow-xl overflow-hidden">
-              <div className="flex justify-between items-center text-[11px] xl:text-xs font-black tracking-wider uppercase text-yellow-300 shrink-0">
+            {/* Hadith / Inspiration Slide — shrink-0 keeps quote and citation unclipped at 720p */}
+            <div className="glass-panel px-3 py-2 xl:p-4 rounded-2xl flex flex-col justify-between gap-1 shrink-0 border border-white/20 shadow-xl">
+              <div className="flex justify-between items-center text-[10px] xl:text-xs font-black tracking-wider uppercase text-yellow-300 shrink-0">
                 <span className="inline-flex items-center gap-1.5 truncate">
                   <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{currentSlide.type}</span>
@@ -965,10 +965,10 @@ export const TVDisplay: React.FC = () => {
                   {slideIndex + 1}/{slidesList.length}
                 </span>
               </div>
-              <p className="text-white text-xs sm:text-sm xl:text-base font-semibold leading-snug italic line-clamp-3 my-1 overflow-hidden">
+              <p className="text-white text-xs xl:text-sm 2xl:text-base font-semibold leading-snug italic line-clamp-2 xl:line-clamp-3">
                 {currentSlide.content}
               </p>
-              <div className="text-[10px] sm:text-xs xl:text-sm font-bold border-t border-white/15 pt-1 truncate text-sky-200 shrink-0">
+              <div className="text-[10px] xl:text-xs font-bold border-t border-white/15 pt-1 truncate text-sky-200 shrink-0">
                 {currentSlide.reference}
               </div>
             </div>
